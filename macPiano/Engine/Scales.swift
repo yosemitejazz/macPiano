@@ -28,6 +28,27 @@ struct Scale: Identifiable, Equatable {
         return intervals[i % intervals.count] + 12 * (i / intervals.count)
     }
 
+    // On-screen keyboard in scale mode: one white key per scale degree, no black keys.
+    // Notes run from displayStart (a C, the scale root) up to displayStart + span, so the keyboard stays in the
+    // same register as the chromatic one (about 5 * n + 1 keys for n scale notes).
+    func keyboardNotes(displayStart: Int, span: Int = 60) -> [Int] {
+        var result: [Int] = []
+        var octave = 0
+        while displayStart + 12 * octave <= displayStart + span {
+            for interval in intervals {
+                let note = displayStart + 12 * octave + interval
+                if note <= displayStart + span { result.append(note) }
+            }
+            octave += 1
+        }
+        return result
+    }
+
+    // Which computer-keyboard letter (0...10, KeyMap.scaleRow order) plays this note when the base note is `base`; nil if none does.
+    func letterIndex(for note: Int, base: Int) -> Int? {
+        return (0..<KeyMap.scaleRow.count).first { base + offset(step: $0) == note }
+    }
+
     static let all: [Scale] = [
         // Major
         Scale("Major (Ionian)", [0, 2, 4, 5, 7, 9, 11], .major),

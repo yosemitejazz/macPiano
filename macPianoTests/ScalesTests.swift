@@ -64,4 +64,58 @@ final class ScalesTests: XCTestCase {
         XCTAssertNil(Scale.find(""))
         XCTAssertEqual(Scale.find("minor-blues")?.name, "Minor Blues")
     }
+
+    // MARK: on-screen keyboard in scale mode (displayStart 36 = C1, base 60)
+    func testKeyboardKeyCountsAndRoots() {
+        for (name, n) in [("Major (Ionian)", 7), ("Major Pentatonic", 5), ("Minor Blues", 6)] {
+            let s = scale(name)
+            let keys = s.keyboardNotes(displayStart: 36)
+            XCTAssertEqual(keys.count, 5 * n + 1, name)
+            XCTAssertEqual(keys, keys.sorted())
+            XCTAssertTrue(keys.allSatisfy { $0 >= 36 && $0 <= 96 })
+            let roots = keys.indices.filter { keys[$0] % 12 == 0 }
+            XCTAssertEqual(roots, Array(stride(from: 0, through: 5 * n, by: n)), name)
+        }
+    }
+
+    func testMajorKeyPositions() {
+        let keys = scale("Major (Ionian)").keyboardNotes(displayStart: 36)
+        XCTAssertEqual(Array(keys.prefix(9)), [36, 38, 40, 41, 43, 45, 47, 48, 50])
+        XCTAssertEqual(keys.last, 96)
+    }
+
+    func testPentatonicKeyPositions() {
+        let keys = scale("Major Pentatonic").keyboardNotes(displayStart: 36)
+        XCTAssertEqual(keys[0], 36); XCTAssertEqual(keys[5], 48); XCTAssertEqual(keys[10], 60)
+    }
+
+    func testLettersSitOnTheKeysTheyPlay() {
+        for name in ["Minor Blues", "Major (Ionian)", "Major Pentatonic"] {
+            let s = scale(name)
+            let keys = s.keyboardNotes(displayStart: 36)
+            let base = 60
+            var found: [Int] = []
+            for k in keys {
+                if let i = s.letterIndex(for: k, base: base) {
+                    XCTAssertEqual(k, base + KeyMap.offset(for: KeyMap.scaleRow[i], scale: s)!)
+                    found.append(i)
+                }
+            }
+            XCTAssertEqual(found, Array(0..<11), name)
+            // first letter (A) sits on the root C3 = key index n*2... i.e. base
+            XCTAssertEqual(keys.firstIndex(of: base), 2 * s.intervals.count, name)
+        }
+    }
+
+    func testOctaveShiftMovesByOneScaleOctave() {
+        let s = scale("Minor Blues")
+        let n = s.intervals.count
+        let a = s.keyboardNotes(displayStart: 36)
+        let b = s.keyboardNotes(displayStart: 48)   // octave up (displayStart +12)
+        XCTAssertEqual(Array(a.dropFirst(n)).prefix(b.count - n).map { $0 }, Array(b.prefix(a.count - n)))
+        // Letter A follows the base note: after octave up it sits n keys further right in the same key list shifted left by n.
+        let idxA = a.firstIndex(of: 60)!
+        let idxB = b.firstIndex(of: 72)!
+        XCTAssertEqual(idxA, idxB)
+    }
 }

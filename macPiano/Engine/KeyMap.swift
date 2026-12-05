@@ -30,6 +30,8 @@ enum KeyMap {
     ]
     // The white-key row, left to right. With a scale selected these play the scale steps 0...10.
     static let scaleRow: [UInt16] = [0, 1, 2, 3, 5, 4, 38, 40, 37, 41, 39]   // A S D F G H J K L ; '
+    // Letters of the scale row, in the same order as scaleRow.
+    static let scaleLabels: [String] = ["A", "S", "D", "F", "G", "H", "J", "K", "L", ";", "'"]
     // The black-key letters (W E T Y U O P): silent while a scale is on.
     static let blackKeys: Set<UInt16> = [13, 14, 17, 16, 32, 31, 35]
 
