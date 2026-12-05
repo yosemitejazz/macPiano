@@ -85,6 +85,7 @@ final class PianoEngine: ObservableObject {
     private var midiPort = MIDIPortRef()
 
     var baseNote: Int { return 60 + 12 * octaveShift }
+    var scale: Scale? { return Scale.find(settings.scaleID) }
     func noteName(_ n: Int) -> String { return PianoEngine.noteName(n, middleC: settings.middleC) }
     var chordName: String? {
         return ChordNamer.name(notes: activeNotes.map { $0 + settings.transpose }, major7Style: settings.major7Style)
@@ -642,7 +643,10 @@ final class PianoEngine: ObservableObject {
     private func handleKeyDown(_ code: UInt16) {
         if downKeys.contains(code) { return }
         downKeys.insert(code)
-        if let offset = KeyMap.notes[code] {
+        if KeyMap.notes[code] != nil {
+            // With a scale on, black-key letters are silent. The note is stored per key, so a later release
+            // is correct even if the scale or octave changed while the key was held.
+            guard let offset = KeyMap.offset(for: code, scale: scale) else { return }
             let note = baseNote + offset
             if note < 0 || note > 127 { return }
             heldKeys[code] = note

@@ -28,6 +28,18 @@ enum KeyMap {
         0: "A", 1: "W", 2: "S", 3: "E", 4: "D", 5: "F", 6: "T", 7: "G", 8: "Y",
         9: "H", 10: "U", 11: "J", 12: "K", 13: "O", 14: "L", 15: "P", 16: ";", 17: "'"
     ]
+    // The white-key row, left to right. With a scale selected these play the scale steps 0...10.
+    static let scaleRow: [UInt16] = [0, 1, 2, 3, 5, 4, 38, 40, 37, 41, 39]   // A S D F G H J K L ; '
+    // The black-key letters (W E T Y U O P): silent while a scale is on.
+    static let blackKeys: Set<UInt16> = [13, 14, 17, 16, 32, 31, 35]
+
+    // Semitone offset from the base note for a note key, or nil if the key makes no sound (black keys with a scale on).
+    static func offset(for code: UInt16, scale: Scale?) -> Int? {
+        guard let scale = scale else { return notes[code] }
+        guard let step = scaleRow.firstIndex(of: code) else { return nil }
+        return scale.offset(step: step)
+    }
+
     static let octaveDown: UInt16 = 6     // Z
     static let octaveUp: UInt16 = 7       // X
     static let velocityDown: UInt16 = 8   // C

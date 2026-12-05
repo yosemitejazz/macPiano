@@ -26,11 +26,11 @@ Xcode project, generated with XcodeGen from project.yml (macPiano.xcodeproj is g
 Layout:
 - project.yml  XcodeGen spec; Config/Version.xcconfig  version numbers; Scripts/  generate-project.sh, sync-assets.sh; Config/build-number  build counter (git-ignored)
 - macPiano/App  MacPianoApp.swift (app entry, scenes, menus)
-- macPiano/Engine  KeyMap, PianoEngine, BankReader (preset names from .sf2/.dls), Chords (ChordNamer)
-- macPiano/Views  ContentView, PianoKeyboard, Controls, InstrumentPicker, Keys (key colors, KeyShape, KeyView), LogoView, AboutView
+- macPiano/Engine  KeyMap, PianoEngine, BankReader (preset names from .sf2/.dls), Chords (ChordNamer), Scales (Scale list)
+- macPiano/Views  ContentView, PianoKeyboard, Controls, InstrumentPicker, ScalePicker, Keys (key colors, KeyShape, KeyView), LogoView, AboutView
 - macPiano/Settings  AppSettings (UserDefaults, keys start with s.) and the Settings window
 - macPiano/Resources/Assets.xcassets  Logo svg and About images (images end up inside Assets.car, no loose files in Resources)
-- macPianoTests  unit tests for ChordNamer and BankReader
+- macPianoTests  unit tests for ChordNamer, BankReader and Scales
 - assets/  originals (Icon.icon, macPiano.svg, about images); _legacy/ (git-ignored) holds the old build.sh, macPiano.swift, .bak files and the old build folder
 
 ## Features and behavior
@@ -39,6 +39,7 @@ Layout:
 - Middle C = 60 is shown as C3 (Logic naming); Settings can switch to C4.
 - Sounds: AVAudioUnitSampler. Default is Apple GM (/System/Library/Components/CoreAudio.component/Contents/Resources/gs_instruments.dls). Any .sf2 or .dls can be loaded. Presets are read from the file by BankReader. Recent soundfonts (max 10, set in Settings) are in a combo box.
 - Instrument picker: a popover with a search field. Apple GM is grouped by General MIDI family; other soundfonts are one flat searchable list. Return in the search field picks the first match.
+- Scales (Round 17): a scale picker button ("Scale: Off" / "Scale: <name>") sits beside the instrument picker. Popover like the instrument one (transparent, search field, Return picks the first match): Off, Major group, Minor group, then a folding Advanced group (DisclosureGroup). Choice saved in s.scale (scale id; empty = Off). Mapping rule (standing instruction): with a scale on, the white-key row A S D F G H J K L ; ' (11 keys, KeyMap.scaleRow) plays scale steps 0...10; step i = intervals[i % n] + 12 * (i / n), added to the same base note as before (Transpose and octave shift still work as the song key). Example minor blues: A=C S=Eb D=F F=F# G=G H=Bb J=C K=Eb L=F ;=F# '=G. The black-key letters (W E T Y U O P) are SILENT while a scale is on. Scale Off = exactly the old chromatic behaviour. Mouse and MIDI stay chromatic. The on-screen keyboard looks the same (keys light up for the notes that sound; key letters on it still show the chromatic layout). The note is stored per held key at press time, so release is correct if the scale or octave changes while held. Scale data is in Engine/Scales.swift.
 - Pitch bend: native slider that springs back (release is about 3x faster than bending). Range +/-1 or +/-2 semitones, set in Settings, sent as MIDI RPN 0 (measured: 466.2 Hz at +1, 494.3 Hz at +2 for A4).
 - Mouse: one drag gesture over the whole keyboard so you can slide across keys. Velocity follows where you click on the key (front = loud, up to the velocity slider value); can be turned off in Settings.
 - MIDI input via CoreMIDI: note on/off, velocity, pitch wheel, sustain (CC64), other CCs passed through, program change. Per-device on/off, channel filter, ignore program change in Settings.
@@ -96,3 +97,6 @@ Layout:
 
 ## Round 16 change-log
 - Key letters are now semibold SF (.system(size: 13, weight: .semibold)). Added Scripts/run.sh (quit, delete old build, build Release into build/DerivedData, ditto to build/macPiano.app, print version, open; --universal option; stops without opening a stale app on failure). Builds in about 23 s. Unit tests pass (9).
+
+## Round 17 change-log
+- Scales feature (see Features): Engine/Scales.swift (38 scales: 8 Major, 5 Minor, 25 Advanced), KeyMap.scaleRow/blackKeys/offset(for:scale:), PianoEngine.scale, AppSettings.scaleID (s.scale), Views/ScalePicker.swift in the header row, macPianoTests/ScalesTests.swift (9 tests; 18 tests total, all pass).

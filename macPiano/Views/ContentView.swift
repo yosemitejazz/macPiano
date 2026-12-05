@@ -37,6 +37,7 @@ struct ContentView: View {
             .frame(width: 270)
             Button("Load...") { piano.chooseSoundFont() }
             InstrumentPicker(piano: piano)
+            ScalePicker(piano: piano)
         }
     }
 

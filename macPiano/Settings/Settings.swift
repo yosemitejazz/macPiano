@@ -42,6 +42,7 @@ final class AppSettings: ObservableObject {
     @Published var maxRecents = 10 { didSet { d.set(maxRecents, forKey: "s.maxRecents") } }
     @Published var outputDeviceUID = "" { didSet { d.set(outputDeviceUID, forKey: "s.outputDeviceUID") } }
     @Published var midiDisabled: [Int] = [] { didSet { d.set(midiDisabled, forKey: "s.midiDisabled") } }
+    @Published var scaleID = "" { didSet { d.set(scaleID, forKey: "s.scale") } }   // "" = Off
 
     init() {
         let u = UserDefaults.standard
@@ -64,6 +65,7 @@ final class AppSettings: ObservableObject {
         if let v = u.object(forKey: "s.maxRecents") as? Int { maxRecents = v }
         if let v = u.string(forKey: "s.outputDeviceUID") { outputDeviceUID = v }
         if let v = u.array(forKey: "s.midiDisabled") as? [Int] { midiDisabled = v }
+        if let v = u.string(forKey: "s.scale"), Scale.find(v) != nil { scaleID = v }
     }
 }
 
