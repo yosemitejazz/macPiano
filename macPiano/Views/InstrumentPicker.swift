@@ -132,7 +132,7 @@ struct InstrumentPicker: View {
         .accessibilityLabel("Choose instrument")
         .accessibilityValue(currentTitle)
         .popover(isPresented: $open, arrowEdge: .bottom) { popoverContent }
-        .onChange(of: open) { isOpen in
+        .onChange(of: open) { _, isOpen in
             piano.keysBlocked = isOpen
         }
     }

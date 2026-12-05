@@ -175,6 +175,7 @@
 			buildPhases = (
 				19F1E66DCC8858C5445EF559 /* Sources */,
 				3C829B17D82DF8479A517DCD /* Resources */,
+				E992E7AA3CE1E44827F28F2F /* Bump build number */,
 			);
 			buildRules = (
 			);
@@ -253,6 +254,30 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		E992E7AA3CE1E44827F28F2F /* Bump build number */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Bump build number";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/build-number.stamp",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Build number +1 on every build. The counter lives in Config/build-number (not in git).\nF=\"$SRCROOT/Config/build-number\"\nN=$(( $(cat \"$F\" 2>/dev/null || echo 12) + 1 ))\necho \"$N\" > \"$F\"\n/usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $N\" \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\n# Changing the plist invalidates the signature if the CodeSign step already ran, so sign the bundle again (ad-hoc).\ncodesign --force --sign - --preserve-metadata=entitlements,flags \"$TARGET_BUILD_DIR/$WRAPPER_NAME\"\necho \"$N\" > \"$DERIVED_FILE_DIR/build-number.stamp\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		19F1E66DCC8858C5445EF559 /* Sources */ = {
@@ -353,7 +378,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -475,7 +500,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;

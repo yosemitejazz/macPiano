@@ -13,7 +13,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MACOSX_DEPLOYMENT_TARGET: "15.0"
-    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
     CODE_SIGN_STYLE: Automatic
     CODE_SIGN_IDENTITY: "-"
   configs:
@@ -30,6 +30,22 @@ targets:
       - path: macPiano
       - path: assets/Icon.icon
         buildPhase: resources
+    postBuildScripts:
+      - name: Bump build number
+        basedOnDependencyAnalysis: false
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+        outputFiles:
+          - $(DERIVED_FILE_DIR)/build-number.stamp
+        script: |
+          # Build number +1 on every build. The counter lives in Config/build-number (not in git).
+          F="$SRCROOT/Config/build-number"
+          N=$(( $(cat "$F" 2>/dev/null || echo 12) + 1 ))
+          echo "$N" > "$F"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $N" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"
+          # Changing the plist invalidates the signature if the CodeSign step already ran, so sign the bundle again (ad-hoc).
+          codesign --force --sign - --preserve-metadata=entitlements,flags "$TARGET_BUILD_DIR/$WRAPPER_NAME"
+          echo "$N" > "$DERIVED_FILE_DIR/build-number.stamp"
     settings:
       base:
         PRODUCT_NAME: macPiano

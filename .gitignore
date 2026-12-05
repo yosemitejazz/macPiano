@@ -7,3 +7,4 @@ xcuserdata/
 *.bak[0-9]
 
 _legacy/
+Config/build-number

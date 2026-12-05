@@ -1,3 +1,4 @@
-// Version shown in the About window. Raise CURRENT_PROJECT_VERSION with Scripts/bump-build.sh.
+// Version shown in the About window. The build number is raised on every build by a build phase (see project.yml),
+// which writes it into the built Info.plist; CURRENT_PROJECT_VERSION below is only the fallback.
 MARKETING_VERSION = 1.0.0
-CURRENT_PROJECT_VERSION = 10
+CURRENT_PROJECT_VERSION = 1

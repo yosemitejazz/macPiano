@@ -5,7 +5,7 @@ Read this first. It holds the full change-log and every standing instruction the
 ## What this is
 A macOS piano app in Swift (SwiftUI + AVFoundation + CoreMIDI). You play it with the computer keyboard (Logic Pro Musical Typing layout), the mouse, or a MIDI keyboard.
 - Owner: Yosemite (GitHub: yosemitejazz). Project folder: ~/Development/macPiano
-- Bundle id: com.leafcompany.macPiano. Universal binary (arm64 + x86_64), minimum macOS 15, ad-hoc signed. Version 1.0.0 (10), held in Config/Version.xcconfig.
+- Bundle id: com.leafcompany.macPiano. Universal binary (arm64 + x86_64), minimum macOS 15, ad-hoc signed. Version 1.0.0; the build number goes up by 1 on every build (see Build and run).
 - Icon: assets/Icon.icon (Icon Composer), compiled by Xcode straight from assets/Icon.icon. Logo: macPiano.svg (in the asset catalog, shown top-left, tinted with the system text color).
 
 ## Design principle (most important)
@@ -20,10 +20,10 @@ macPiano's identity is a SIMPLE look, unlike its competitors. Do not add visual 
 Xcode project, generated with XcodeGen from project.yml (macPiano.xcodeproj is generated: run Scripts/generate-project.sh after changing project.yml or adding/removing files).
 - Release (universal): cd ~/Development/macPiano && xcodebuild -project macPiano.xcodeproj -scheme macPiano -configuration Release -destination 'generic/platform=macOS' build
 - Tests: xcodebuild -project macPiano.xcodeproj -scheme macPiano -destination 'platform=macOS' test
-- Version: 1.0.0 (10) lives in Config/Version.xcconfig. Bump the build number with Scripts/bump-build.sh (the old auto-increment on every build is gone).
+- Version: MARKETING_VERSION (1.0.0) stays in Config/Version.xcconfig. The build number is raised by 1 on every build by a post-build script phase (project.yml, 'Bump build number'): the counter is Config/build-number (git-ignored, starts at 12) and the script writes it into the built Info.plist (CFBundleVersion) and re-signs the app ad-hoc.
 - Scripts/sync-assets.sh makes the 2x downscaled copies of assets/ that go into the asset catalog. The originals in assets/ stay the source of truth.
 Layout:
-- project.yml  XcodeGen spec; Config/Version.xcconfig  version numbers; Scripts/  generate-project.sh, bump-build.sh, sync-assets.sh
+- project.yml  XcodeGen spec; Config/Version.xcconfig  version numbers; Scripts/  generate-project.sh, sync-assets.sh; Config/build-number  build counter (git-ignored)
 - macPiano/App  MacPianoApp.swift (app entry, scenes, menus)
 - macPiano/Engine  KeyMap, PianoEngine, BankReader (preset names from .sf2/.dls), Chords (ChordNamer)
 - macPiano/Views  ContentView, PianoKeyboard, Controls, InstrumentPicker, Keys (key colors, KeyShape, KeyView), LogoView, AboutView
@@ -64,7 +64,7 @@ Layout:
 - Keep CLAUDE.md up to date: add a change-log line for every round of changes and record every new owner instruction.
 
 ## Known gaps
-- Key and layout changes have not been seen rendered by Claude; VoiceOver is untested; multi-bank soundfonts use a best-guess bank mapping (a fallback and a status message cover failures); only the apostrophe-key and Logic layout are mapped (no mod wheel keys 3-8 yet). Build warnings: onChange(of:perform:) deprecated at InstrumentPicker.swift:135; non-constant range warnings at PianoKeyboard.swift:42 and 48.
+- Key and layout changes have not been seen rendered by Claude; VoiceOver is untested; multi-bank soundfonts use a best-guess bank mapping (a fallback and a status message cover failures); only the apostrophe-key and Logic layout are mapped (no mod wheel keys 3-8 yet). Build warnings: non-constant range warnings at PianoKeyboard.swift:42 and 48.
 
 
 ## Round 9 change-log
@@ -86,3 +86,6 @@ Layout:
 - Migrated from build.sh/swiftc to an Xcode project (XcodeGen, project.yml). macPiano.swift split into files by role (App, Engine, Views, Settings). Images moved from embedded base64/generated Swift to an asset catalog (Assets.xcassets). Added unit tests for ChordNamer and BankReader (9 tests). Legacy files (build.sh, old macPiano.swift, .bak files, old build/) moved to _legacy/ (git-ignored). Git repo initialised (branch main, no remote). No behaviour or UI changes.
 - Earlier change-log entries that mention build.sh, build/LogoData.swift or build/AboutData.swift describe the old build; the asset catalog replaces them.
 - Known build warnings (added to Known gaps): onChange(of:perform:) is deprecated at InstrumentPicker.swift:135; non-constant range warnings at PianoKeyboard.swift:42 and 48.
+
+## Round 14 change-log
+- Automatic build bump restored: build number +1 on every build (counter in Config/build-number, git-ignored; written into the built Info.plist by a build phase; Scripts/bump-build.sh removed). onChange(of:) in InstrumentPicker moved to the two-parameter form (deprecation warning gone).
