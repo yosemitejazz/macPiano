@@ -65,18 +65,19 @@ struct ContentView: View {
     private var controlsRow: some View {
         HStack(alignment: .center, spacing: 24) {
             octaveBox
+            pedalBox
             VelocityBox(levels: piano.levels)
             VolumeBox(piano: piano, levels: piano.levels)
             BendControl(piano: piano, bend: piano.bend)
-            pedalBox
             Spacer(minLength: 12)
             if piano.settings.showChord { ChordBox(piano: piano, notes: piano.noteState) }
         }
     }
 
-    private var footer: some View {
-        let midiText = piano.midiSources.isEmpty ? "no MIDI devices found" : piano.midiSources.joined(separator: ", ")
-        return Text("MIDI: " + midiText).font(.caption).foregroundColor(.secondary)
+    @ViewBuilder private var footer: some View {
+        if !piano.midiSources.isEmpty {
+            Text("MIDI: " + piano.midiSources.joined(separator: ", ")).font(.caption).foregroundColor(.secondary)
+        }
     }
 
     var body: some View {

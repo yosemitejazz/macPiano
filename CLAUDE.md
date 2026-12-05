@@ -130,3 +130,7 @@ Layout:
 
 ## Round 24 change-log
 - Pedal switch: both padlocks (lock.fill right, lock.open.fill left) stay loaded in fixed slots with no opacity change or transition; only the Sustain pill moves over them (pill drawn on top covers one and reveals the other).
+
+## Round 25 change-log
+- Controls row order is now: octave, pedal switch (with 'Pedal (Space)' caption), velocity, volume, pitch bend, chord display (standing instruction). Row fits at the minimum window width (1040 pt), checked by screenshot.
+- The 'MIDI: ...' status text under the keyboard is not rendered at all (no space reserved) when no MIDI input is active (standing instruction). With devices connected it shows as before; it follows PianoEngine.midiSources, which refreshes on hotplug (setup-changed/added/removed notifications). Hotplug itself not tested with real hardware. Tests pass (33).
