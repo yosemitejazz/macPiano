@@ -1,0 +1,107 @@
+{
+  "fill" : {
+    "linear-gradient" : [
+      "display-p3:0.48627,0.64706,0.92941,1.00000",
+      "display-p3:0.38824,0.53725,0.83529,1.00000"
+    ]
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "image-name" : "Frames.png",
+          "name" : "Frames",
+          "position" : {
+            "scale" : 0.796875,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "image-name" : "Liquid stuff 3.png",
+          "name" : "Liquid stuff",
+          "position" : {
+            "scale" : 0.796875,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "glass" : false,
+          "image-name" : "Stuff.png",
+          "name" : "Stuff",
+          "position" : {
+            "scale" : 0.796875,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "glass" : false,
+          "image-name" : "Text.png",
+          "name" : "Text",
+          "position" : {
+            "scale" : 0.796875,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "image-name" : "Black.png",
+          "name" : "Black",
+          "position" : {
+            "scale" : 0.796875,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "image-name" : "Gray.png",
+          "name" : "Gray",
+          "position" : {
+            "scale" : 0.796875,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "image-name" : "White.png",
+          "name" : "White",
+          "position" : {
+            "scale" : 0.796875,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.3
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}

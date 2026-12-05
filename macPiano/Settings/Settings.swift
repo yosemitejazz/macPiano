@@ -1,0 +1,235 @@
+import SwiftUI
+import CoreAudio
+
+struct AudioOutputDevice: Identifiable {
+    let id: AudioDeviceID
+    let uid: String
+    let name: String
+}
+
+struct MIDIInputInfo: Identifiable {
+    let id: Int
+    let name: String
+}
+
+// Everything in the Settings window. Each value is saved to UserDefaults as soon as it changes.
+final class AppSettings: ObservableObject {
+    private let d = UserDefaults.standard
+
+    // Keyboard and pedal
+    @Published var defaultVelocity = 100 { didSet { d.set(defaultVelocity, forKey: "s.defaultVelocity") } }
+    @Published var velocityStep = 10 { didSet { d.set(velocityStep, forKey: "s.velocityStep") } }
+    @Published var bendSpeed = 0.12 { didSet { d.set(bendSpeed, forKey: "s.bendSpeed") } }
+    @Published var sustainKey = 0 { didSet { d.set(sustainKey, forKey: "s.sustainKey") } }
+    @Published var sustainLatch = false { didSet { d.set(sustainLatch, forKey: "s.sustainLatch") } }
+    @Published var octaveRange = 4 { didSet { d.set(octaveRange, forKey: "s.octaveRange") } }
+
+    // Tuning
+    @Published var transpose = 0 { didSet { d.set(transpose, forKey: "s.transpose") } }
+    @Published var a4 = 440.0 { didSet { d.set(a4, forKey: "s.a4") } }
+
+    // Appearance
+    @Published var showKeyLabels = true { didSet { d.set(showKeyLabels, forKey: "s.showKeyLabels") } }
+    @Published var middleC = 3 { didSet { d.set(middleC, forKey: "s.middleC") } }
+    @Published var showChord = true { didSet { d.set(showChord, forKey: "s.showChord") } }
+    @Published var major7Style = 0 { didSet { d.set(major7Style, forKey: "s.major7Style") } }
+    @Published var appearance = 0 { didSet { d.set(appearance, forKey: "s.appearance") } }
+    @Published var mouseVelocityByPosition = true { didSet { d.set(mouseVelocityByPosition, forKey: "s.mouseVelocity") } }
+
+    // Audio and MIDI
+    @Published var midiChannel = 0 { didSet { d.set(midiChannel, forKey: "s.midiChannel") } }
+    @Published var ignoreProgramChange = false { didSet { d.set(ignoreProgramChange, forKey: "s.ignoreProgramChange") } }
+    @Published var maxRecents = 10 { didSet { d.set(maxRecents, forKey: "s.maxRecents") } }
+    @Published var outputDeviceUID = "" { didSet { d.set(outputDeviceUID, forKey: "s.outputDeviceUID") } }
+    @Published var midiDisabled: [Int] = [] { didSet { d.set(midiDisabled, forKey: "s.midiDisabled") } }
+
+    init() {
+        let u = UserDefaults.standard
+        if let v = u.object(forKey: "s.defaultVelocity") as? Int { defaultVelocity = v }
+        if let v = u.object(forKey: "s.velocityStep") as? Int { velocityStep = v }
+        if let v = u.object(forKey: "s.bendSpeed") as? Double { bendSpeed = v }
+        if let v = u.object(forKey: "s.sustainKey") as? Int { sustainKey = v }
+        if u.object(forKey: "s.sustainLatch") != nil { sustainLatch = u.bool(forKey: "s.sustainLatch") }
+        if let v = u.object(forKey: "s.octaveRange") as? Int { octaveRange = v }
+        if let v = u.object(forKey: "s.transpose") as? Int { transpose = v }
+        if let v = u.object(forKey: "s.a4") as? Double { a4 = v }
+        if u.object(forKey: "s.showKeyLabels") != nil { showKeyLabels = u.bool(forKey: "s.showKeyLabels") }
+        if let v = u.object(forKey: "s.middleC") as? Int { middleC = v }
+        if u.object(forKey: "s.showChord") != nil { showChord = u.bool(forKey: "s.showChord") }
+        if let v = u.object(forKey: "s.major7Style") as? Int { major7Style = v }
+        if let v = u.object(forKey: "s.appearance") as? Int { appearance = v }
+        if u.object(forKey: "s.mouseVelocity") != nil { mouseVelocityByPosition = u.bool(forKey: "s.mouseVelocity") }
+        if let v = u.object(forKey: "s.midiChannel") as? Int { midiChannel = v }
+        if u.object(forKey: "s.ignoreProgramChange") != nil { ignoreProgramChange = u.bool(forKey: "s.ignoreProgramChange") }
+        if let v = u.object(forKey: "s.maxRecents") as? Int { maxRecents = v }
+        if let v = u.string(forKey: "s.outputDeviceUID") { outputDeviceUID = v }
+        if let v = u.array(forKey: "s.midiDisabled") as? [Int] { midiDisabled = v }
+    }
+}
+
+struct SettingsView: View {
+    @ObservedObject var piano: PianoEngine
+    @ObservedObject var settings: AppSettings
+
+    var body: some View {
+        TabView {
+            audioTab.tabItem { Label("Audio & MIDI", systemImage: "speaker.wave.2") }
+            keyboardTab.tabItem { Label("Keyboard", systemImage: "keyboard") }
+            tuningTab.tabItem { Label("Tuning", systemImage: "tuningfork") }
+            appearanceTab.tabItem { Label("Appearance", systemImage: "paintbrush") }
+        }
+        .frame(width: 540, height: 440)
+        .onAppear { piano.refreshOutputDevices() }
+    }
+
+    private var audioTab: some View {
+        Form {
+            Section("Output") {
+                Picker("Output device", selection: $settings.outputDeviceUID) {
+                    Text("System default").tag("")
+                    ForEach(piano.outputDevices) { dev in
+                        Text(dev.name).tag(dev.uid)
+                    }
+                }
+            }
+            Section("MIDI input") {
+                if piano.midiDevices.isEmpty {
+                    Text("No MIDI devices found. Plug in a keyboard and it will appear here.")
+                        .foregroundColor(.secondary)
+                }
+                ForEach(piano.midiDevices) { dev in
+                    Toggle(dev.name, isOn: Binding(get: { !settings.midiDisabled.contains(dev.id) }, set: { on in
+                        var list = settings.midiDisabled.filter { $0 != dev.id }
+                        if !on { list.append(dev.id) }
+                        settings.midiDisabled = list
+                    }))
+                }
+                Picker("Channel", selection: $settings.midiChannel) {
+                    Text("All channels").tag(0)
+                    ForEach(1..<17) { ch in
+                        Text("Channel " + String(ch)).tag(ch)
+                    }
+                }
+                Toggle("Ignore program change messages", isOn: $settings.ignoreProgramChange)
+            }
+            Section("Soundfonts") {
+                Stepper(value: $settings.maxRecents, in: 3...20) {
+                    Text("Remember the last " + String(settings.maxRecents) + " soundfonts")
+                }
+                Button("Clear recent soundfonts") { piano.clearRecents() }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var keyboardTab: some View {
+        Form {
+            Section("Velocity") {
+                Slider(value: Binding(get: { Double(settings.defaultVelocity) }, set: { settings.defaultVelocity = Int($0.rounded()) }), in: 1...127) {
+                    Text("Default velocity: " + String(settings.defaultVelocity))
+                }
+                Toggle("Mouse velocity follows where you click the key", isOn: $settings.mouseVelocityByPosition)
+                Text("Click near the front of a key for louder notes, near the back for softer ones. Off uses the velocity slider.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                Stepper(value: $settings.velocityStep, in: 1...30) {
+                    Text("C / V change velocity by " + String(settings.velocityStep))
+                }
+            }
+            Section("Pitch bend") {
+                Picker("Bend range", selection: Binding(get: { piano.bendRange }, set: { piano.setBendRange($0) })) {
+                    Text(PianoEngine.pm + "1 semitone").tag(1)
+                    Text(PianoEngine.pm + "2 semitones").tag(2)
+                }
+                .pickerStyle(.segmented)
+                Text("Applies to the slider, the 1 / 2 keys and a MIDI pitch wheel.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                Slider(value: $settings.bendSpeed, in: 0.04...0.3) {
+                    Text("Bend speed (1 / 2)")
+                } minimumValueLabel: {
+                    Text("Slow")
+                } maximumValueLabel: {
+                    Text("Fast")
+                }
+            }
+            Section("Sustain pedal") {
+                Picker("Sustain key", selection: $settings.sustainKey) {
+                    Text("Space or Tab").tag(0)
+                    Text("Space only").tag(1)
+                    Text("Tab only").tag(2)
+                }
+                Toggle("Latch: press once to hold, again to release", isOn: $settings.sustainLatch)
+            }
+            Section("Octaves") {
+                Picker("Octave shift limit", selection: $settings.octaveRange) {
+                    ForEach(1..<5) { n in
+                        Text(PianoEngine.pm + String(n) + (n == 1 ? " octave" : " octaves")).tag(n)
+                    }
+                }
+            }
+            Section("Troubleshooting") {
+                Button("Reset Input") { piano.panic() }
+                Text("Stops every sounding note, releases the sustain pedal, re-centers pitch bend and clears any held keys. Use it if a note gets stuck. Also in the Help menu (Command-period).")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var transposeText: String {
+        let t = settings.transpose
+        return (t > 0 ? "+" : "") + String(t) + " semitones"
+    }
+
+    private var tuningTab: some View {
+        Form {
+            Section("Transpose (keyboard, mouse and MIDI)") {
+                Stepper(value: $settings.transpose, in: -12...12) {
+                    Text("Transpose: " + transposeText)
+                }
+                Button("Reset transpose") { settings.transpose = 0 }
+            }
+            Section("Reference pitch") {
+                Stepper(value: $settings.a4, in: 400...480, step: 0.5) {
+                    Text("A4 = " + String(format: "%.1f", settings.a4) + " Hz")
+                }
+                HStack {
+                    Button("415 Baroque") { settings.a4 = 415 }
+                    Button("432") { settings.a4 = 432 }
+                    Button("440 Standard") { settings.a4 = 440 }
+                    Button("442 Orchestral") { settings.a4 = 442 }
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var appearanceTab: some View {
+        Form {
+            Section("Theme") {
+                Picker("Appearance", selection: $settings.appearance) {
+                    Text("Follow system").tag(0)
+                    Text("Light").tag(1)
+                    Text("Dark").tag(2)
+                }
+                .pickerStyle(.segmented)
+            }
+            Section("Keyboard display") {
+                Toggle("Show computer-key letters on the keys", isOn: $settings.showKeyLabels)
+                Toggle("Show the chord you are playing", isOn: $settings.showChord)
+                Picker("Major 7th symbol", selection: $settings.major7Style) {
+                    Text("Triangle: C" + ChordNamer.delta + "7").tag(0)
+                    Text("Letters: Cmaj7").tag(1)
+                }
+                Picker("Middle C is called", selection: $settings.middleC) {
+                    Text("C3 (Logic, Yamaha)").tag(3)
+                    Text("C4 (scientific pitch)").tag(4)
+                }
+                .pickerStyle(.segmented)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}

@@ -1,0 +1,88 @@
+# macPiano - project notes for Claude
+
+Read this first. It holds the full change-log and every standing instruction the owner has given, so no context is lost between sessions.
+
+## What this is
+A macOS piano app in Swift (SwiftUI + AVFoundation + CoreMIDI). You play it with the computer keyboard (Logic Pro Musical Typing layout), the mouse, or a MIDI keyboard.
+- Owner: Yosemite (GitHub: yosemitejazz). Project folder: ~/Development/macPiano
+- Bundle id: com.leafcompany.macPiano. Universal binary (arm64 + x86_64), minimum macOS 15, ad-hoc signed. Version 1.0.0 (10), held in Config/Version.xcconfig.
+- Icon: assets/Icon.icon (Icon Composer), compiled by Xcode straight from assets/Icon.icon. Logo: macPiano.svg (in the asset catalog, shown top-left, tinted with the system text color).
+
+## Design principle (most important)
+macPiano's identity is a SIMPLE look, unlike its competitors. Do not add visual clutter. Ask the owner before adding ANY visual embellishment.
+- Use native SwiftUI controls only (the owner wants the native Liquid Glass sliders, not custom-drawn ones).
+- Keep the glassy look: popovers must be transparent, no opaque list backgrounds.
+- Rejected so far: gradients and shadows on keys, a Keyboard Shortcuts sheet, grouped/labelled control rows, up/down arrows on the instrument picker, a settings gear and a search icon in the main window, loading spinners or greyed-out controls while an instrument loads.
+- The owner wants honest disagreement: say so when something they ask for is wrong or a bad idea.
+- Keep replies concise.
+
+## Build and run
+Xcode project, generated with XcodeGen from project.yml (macPiano.xcodeproj is generated: run Scripts/generate-project.sh after changing project.yml or adding/removing files).
+- Release (universal): cd ~/Development/macPiano && xcodebuild -project macPiano.xcodeproj -scheme macPiano -configuration Release -destination 'generic/platform=macOS' build
+- Tests: xcodebuild -project macPiano.xcodeproj -scheme macPiano -destination 'platform=macOS' test
+- Version: 1.0.0 (10) lives in Config/Version.xcconfig. Bump the build number with Scripts/bump-build.sh (the old auto-increment on every build is gone).
+- Scripts/sync-assets.sh makes the 2x downscaled copies of assets/ that go into the asset catalog. The originals in assets/ stay the source of truth.
+Layout:
+- project.yml  XcodeGen spec; Config/Version.xcconfig  version numbers; Scripts/  generate-project.sh, bump-build.sh, sync-assets.sh
+- macPiano/App  MacPianoApp.swift (app entry, scenes, menus)
+- macPiano/Engine  KeyMap, PianoEngine, BankReader (preset names from .sf2/.dls), Chords (ChordNamer)
+- macPiano/Views  ContentView, PianoKeyboard, Controls, InstrumentPicker, Keys (key colors, KeyShape, KeyView), LogoView, AboutView
+- macPiano/Settings  AppSettings (UserDefaults, keys start with s.) and the Settings window
+- macPiano/Resources/Assets.xcassets  Logo svg and About images (images end up inside Assets.car, no loose files in Resources)
+- macPianoTests  unit tests for ChordNamer and BankReader
+- assets/  originals (Icon.icon, macPiano.svg, about images); _legacy/ (git-ignored) holds the old build.sh, macPiano.swift, .bak files and the old build folder
+
+## Features and behavior
+- Keys (physical key codes, so they match Logic on any keyboard language): A W S E D F T G Y H U J K O L P ; ' = C C# D D# E F F# G G# A A# B C C# D D# E F (the apostrophe key is F, the octave above).
+- Z / X octave down / up (limit set in Settings). C / V velocity down / up. 1 / 2 pitch bend down / up (hold). Space or Tab sustain (hold, or latch in Settings). Command-. = Reset Input (Help menu and Settings). Command-, = Settings.
+- Middle C = 60 is shown as C3 (Logic naming); Settings can switch to C4.
+- Sounds: AVAudioUnitSampler. Default is Apple GM (/System/Library/Components/CoreAudio.component/Contents/Resources/gs_instruments.dls). Any .sf2 or .dls can be loaded. Presets are read from the file by BankReader. Recent soundfonts (max 10, set in Settings) are in a combo box.
+- Instrument picker: a popover with a search field. Apple GM is grouped by General MIDI family; other soundfonts are one flat searchable list. Return in the search field picks the first match.
+- Pitch bend: native slider that springs back (release is about 3x faster than bending). Range +/-1 or +/-2 semitones, set in Settings, sent as MIDI RPN 0 (measured: 466.2 Hz at +1, 494.3 Hz at +2 for A4).
+- Mouse: one drag gesture over the whole keyboard so you can slide across keys. Velocity follows where you click on the key (front = loud, up to the velocity slider value); can be turned off in Settings.
+- MIDI input via CoreMIDI: note on/off, velocity, pitch wheel, sustain (CC64), other CCs passed through, program change. Per-device on/off, channel filter, ignore program change in Settings.
+- Chord display (top right of the controls row): jazz chord notation (maj7 as a triangle or as maj7, half-diminished, diminished, alterations such as 7b9, 7alt, slash chords). Reads the sounding notes including transpose. Can be hidden in Settings.
+- Settings tabs: Audio and MIDI (output device, MIDI inputs, channel, program change, soundfont history), Keyboard (default velocity, velocity step, bend range and speed, sustain key and latch, octave limit, mouse velocity, Reset Input), Tuning (transpose +/-12, A4 reference 400-480 Hz), Appearance (Follow system / Light / Dark, key letters, chord display, major 7 symbol, middle C name).
+- Keys on screen: white keys are slightly dimmed (not pure white), flat colors. Gray outline on white keys only; a pressed key is filled with the accent color over the outline. White keys are rounded at the bottom only (the first and last visible key also round their outer top corner). Black keys are rounded at the bottom only.
+- Error messages appear in a banner above the keyboard (Dismiss, and Choose Another... for failed loads). VoiceOver labels exist on all controls and keys (not yet tested with VoiceOver).
+
+## Change-log (oldest first)
+1. First version (called KeyboardPiano): Logic keyboard layout, octave change, pitch bend, sustain, soundfonts, MIDI input, universal build.
+2. Renamed macPiano, moved to ~/Development/macPiano, icon from Icon.icon. Real preset names read from soundfonts. Bend range +/-1 / +/-2. Drag across keys with the mouse. Fixed bend slider lag (bend value isolated in its own object).
+3. Native sliders back. Recent soundfonts combo box. Logo at top-left. Keys read through hardware polling (CGEventSource.keyState) so notes are not lost or stuck while a mouse button is held down. Settings window (four groups). Output device, A4 reference, transpose, MIDI device toggles.
+4. Chord display. Bend range moved next to the slider, then into Settings. Faster bend release. Velocity and volume moved into their own object (smooth sliders). Key handling pauses while a menu is open.
+5. New key apostrophe = F. Panic renamed Reset Input (Settings + Help menu, Command-.). Appearance setting (system / light / dark).
+6. Design review fixes: notes only play when the piano window is focused (Settings is keyboard-usable), VoiceOver labels, error banner, dimmed white keys, flat controls row with flexible slider widths, searchable instrument popover grouped by GM family, mouse velocity by click position, note state moved out of the engine so playing notes does not redraw menus (fixed the picker jumping to the last item).
+7. Reverts after owner feedback: removed key gradients and shadows, the Keyboard Shortcuts sheet, grouped controls, instrument arrows; popover made transparent; debug log turned off (the stuck-key bug was confirmed fixed).
+8. Removed the settings gear and the search icon in the main window; removed the loading spinner and the greyed-out controls while an instrument loads; key outline on white keys only and hidden when pressed; per-corner rounding for white and black keys; moved key drawing to Keys.swift; created this file.
+
+## How Claude works on this Mac (lessons learned)
+- Claude edits the project on the owner's Mac through the osascript tool (AppleScript). It cannot send keystrokes, click, or take screenshots (no Accessibility permission), so UI changes cannot be seen by Claude. Say so honestly and ask the owner to check by eye. Audio and logic can be tested offline (render with AVAudioEngine manual rendering and measure the pitch with a Goertzel filter; the chord namer has a test table).
+- Tool calls time out after roughly 30 seconds: start builds in the background (nohup xcodebuild with a log and a done-file) and poll with calls that wait 20 seconds or less.
+- Editing method: write a small Python patch script that replaces exact, unique strings and aborts without writing if a string is not found exactly once. To avoid AppleScript quoting problems, source text is written with the caret character in place of double quotes and with no backslashes at all, then converted with tr before use.
+- If the Mac tool stops answering for minutes, ask the owner to check the Claude Desktop app for a pending approval prompt.
+- Keep CLAUDE.md up to date: add a change-log line for every round of changes and record every new owner instruction.
+
+## Known gaps
+- Key and layout changes have not been seen rendered by Claude; VoiceOver is untested; multi-bank soundfonts use a best-guess bank mapping (a fallback and a status message cover failures); only the apostrophe-key and Logic layout are mapped (no mod wheel keys 3-8 yet). Build warnings: onChange(of:perform:) deprecated at InstrumentPicker.swift:135; non-constant range warnings at PianoKeyboard.swift:42 and 48.
+
+
+## Round 9 change-log
+- Chord namer: added sus(b2) type (C Db G = Csus(b2)); an 11th with no 5th is penalised so D F G B reads G7/D, not Dm6add11. Checked against scales-chords.com (built-in browser, GET form /findnotes_en.php).
+- Keys: white #FAFAFA / outline #E5E5E5 (light), white #FEFEFE / outline #E5E5E5 (dark, changed from #A9A9A9); outline is drawn inside the key (clipped stroke) so neighbours never lose half their outline; black keys unchanged.
+- Controls row: sliders, buttons and octave control share a fixed 24 pt height, row is center-aligned (not verified by eye).
+- Bundle ID is now com.leafcompany.macPiano (old settings copied once from com.yosemite.macpiano); minimum macOS is 15 (swiftc targets, actool, LSMinimumSystemVersion).
+- Assets moved to assets/ (Icon.icon, macPiano.svg). build.sh embeds the SVG into build/LogoData.swift, so no .svg ships in Resources (only Assets.car and Icon.icns remain, needed for the app icon).
+- Single window: Window scene plus NSWindow.allowsAutomaticWindowTabbing = false (no Show Tab Bar).
+
+## Round 10 change-log
+- About window rebuilt from the Figma design (AboutView.swift): macPiano banner, Leaf Company banner, version line read from Info.plist, Made using Claude Sonnet 5.5, Ko-fi badge, copyright, heart (#59614B light / #2D3126 dark) and GitHub link (https://github.com/yosemitejazz/macPiano). Light/dark image variants from assets/about; build.sh downsizes them with sips and embeds them in build/AboutData.swift (nothing extra in Resources). Opened from the app menu via a Window scene (id about); only the close button is enabled.
+- The Ko-fi badge is not clickable yet: set koFiURL in AboutView.swift once the owner gives the Ko-fi link.
+- Round 10b: About banners and Ko-fi badge are links (macPiano banner: https://www.leaf.industries/macPiano, Leaf banner: https://www.leaf.industries, Ko-fi: https://ko-fi.com/yosemitejazz). Version set to 1.0.0 (10) in build.sh. About window is fixed size (not resizable); copyright line font 11 so it no longer truncates. The Ko-fi badge did not show in the first build (cause not confirmed; image decodes fine) so all three images now use one LinkedImage view.
+- Round 11: build.sh adds 1 to the build number on every build (counter in .build-number; this build is 1.0.0 (11)). White key outline is now 1 pt clipped inside each key so the shared edge between two keys is 1 pt, not 2 (trade-off: a pressed key hides its own half, the neighbour keeps its half). About heart in dark mode is #A4AC96 (light stays #59614B).
+- Round 12: About links (banners, Ko-fi, GitHub) ignore clicks while the About window is not the active window (controlActiveState).
+
+## Round 13 change-log
+- Migrated from build.sh/swiftc to an Xcode project (XcodeGen, project.yml). macPiano.swift split into files by role (App, Engine, Views, Settings). Images moved from embedded base64/generated Swift to an asset catalog (Assets.xcassets). Added unit tests for ChordNamer and BankReader (9 tests). Legacy files (build.sh, old macPiano.swift, .bak files, old build/) moved to _legacy/ (git-ignored). Git repo initialised (branch main, no remote). No behaviour or UI changes.
+- Earlier change-log entries that mention build.sh, build/LogoData.swift or build/AboutData.swift describe the old build; the asset catalog replaces them.
+- Known build warnings (added to Known gaps): onChange(of:perform:) is deprecated at InstrumentPicker.swift:135; non-constant range warnings at PianoKeyboard.swift:42 and 48.
