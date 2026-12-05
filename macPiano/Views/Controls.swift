@@ -62,7 +62,7 @@ struct ChordBox: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .frame(minWidth: 120, idealWidth: 170, maxWidth: 190)
-            Text("CHORD").font(.system(size: 10, weight: .semibold)).foregroundColor(.secondary)
+            Text("Chord").font(.system(size: 10, weight: .semibold)).foregroundColor(.secondary)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)

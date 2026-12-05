@@ -54,8 +54,8 @@ struct ContentView: View {
         HStack(spacing: 10) {
             LogoView()
             Spacer()
-            ScalePicker(piano: piano)
-            KeyStepper(piano: piano)
+            ScalePicker(piano: piano).offset(y: 1)
+            KeyStepper(piano: piano).offset(y: 1)
             Picker("Soundfont", selection: Binding(get: { piano.currentFontID }, set: { piano.openRecent($0) })) {
                 Text("Apple GM (built in)").tag(PianoEngine.builtInID)
                 ForEach(piano.recentEntries) { entry in
@@ -63,8 +63,9 @@ struct ContentView: View {
                 }
             }
             .frame(width: 270)
-            Button("Load...") { piano.chooseSoundFont() }
-            InstrumentPicker(piano: piano)
+            .offset(y: 1)
+            Button("Load...") { piano.chooseSoundFont() }.offset(y: 1)
+            InstrumentPicker(piano: piano).offset(y: 1) // header items (not the logo) render 1 pt lower; render-only, layout unchanged
         }
     }
 
