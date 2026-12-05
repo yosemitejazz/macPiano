@@ -52,10 +52,10 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            LogoView()
+            LogoView().offset(y: 0.5) // same render offset as the row, so the logo and the buttons share one vertical center
             Spacer()
-            ScalePicker(piano: piano).offset(y: 1)
-            KeyStepper(piano: piano).offset(y: 1)
+            ScalePicker(piano: piano).offset(y: 0.5)
+            KeyStepper(piano: piano).offset(y: 0.5)
             Picker("Soundfont", selection: Binding(get: { piano.currentFontID }, set: { piano.openRecent($0) })) {
                 Text("Apple GM (built in)").tag(PianoEngine.builtInID)
                 ForEach(piano.recentEntries) { entry in
@@ -63,10 +63,11 @@ struct ContentView: View {
                 }
             }
             .frame(width: 270)
-            .offset(y: 1)
-            Button("Load...") { piano.chooseSoundFont() }.offset(y: 1)
-            InstrumentPicker(piano: piano).offset(y: 1) // header items (not the logo) render 1 pt lower; render-only, layout unchanged
+            .offset(y: 0.5)
+            Button("Load...") { piano.chooseSoundFont() }.offset(y: 0.5)
+            InstrumentPicker(piano: piano).offset(y: 0.5) // header items render 0.5 pt (1 device pixel at 2x) lower than their layout position; render-only
         }
+        .frame(height: 26) // keeps the row (and the window minimum height) at 26 pt although the logo is now 24 pt
     }
 
     private var octaveBox: some View {
@@ -128,5 +129,6 @@ struct ContentView: View {
         // (above) keeps the block at its natural height and centers it when the window is taller; the minimum height follows
         // the content, so a status banner or the MIDI footer raise it automatically.
         .frame(minWidth: 1200)
+        .toolbar(removing: .title) // hides the 'macPiano' title text (traffic lights stay, title bar height unchanged)
     }
 }

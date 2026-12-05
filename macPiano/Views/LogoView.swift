@@ -16,10 +16,9 @@ struct LogoView: View {
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .foregroundColor(.primary)
-                .frame(width: 26 * img.size.width / max(img.size.height, 1), height: 26)
+                .frame(width: 24 * img.size.width / max(img.size.height, 1), height: 24)
                 .fixedSize()
                 .layoutPriority(1)
-                .offset(y: 3) // render-only: lowers the logo 3 pt, layout and row height unchanged
                 .accessibilityLabel("macPiano")
         } else {
             Text("macPiano").font(.system(size: 22, weight: .bold, design: .rounded))
