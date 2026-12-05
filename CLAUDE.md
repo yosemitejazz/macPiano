@@ -43,7 +43,7 @@ Layout:
 - MIDI input via CoreMIDI: note on/off, velocity, pitch wheel, sustain (CC64), other CCs passed through, program change. Per-device on/off, channel filter, ignore program change in Settings.
 - Chord display (top right of the controls row): jazz chord notation (maj7 as a triangle or as maj7, half-diminished, diminished, alterations such as 7b9, 7alt, slash chords). Reads the sounding notes including transpose. Can be hidden in Settings.
 - Settings tabs: Audio and MIDI (output device, MIDI inputs, channel, program change, soundfont history), Keyboard (default velocity, velocity step, bend range and speed, sustain key and latch, octave limit, mouse velocity, Reset Input), Tuning (transpose +/-12, A4 reference 400-480 Hz), Appearance (Follow system / Light / Dark, key letters, chord display, major 7 symbol, middle C name).
-- Keys on screen: white keys are slightly dimmed (not pure white), flat colors. Gray outline on white keys only; a pressed key is filled with the accent color over the outline. White keys are rounded at the bottom only (the first and last visible key also round their outer top corner). Black keys are rounded at the bottom only.
+- Keys on screen: white keys are slightly dimmed (not pure white), flat colors. Gray outline on white keys only; a pressed key is filled with the accent color over the outline. White keys are rounded at the bottom only (the first and last visible key also round their outer top corner). Black keys are rounded at the bottom only. Key letters use the regular system font (size 13, same as the C octave label), not bold rounded.
 - Error messages appear in a banner above the keyboard (Dismiss, and Choose Another... for failed loads). VoiceOver labels exist on all controls and keys (not yet tested with VoiceOver).
 
 ## Change-log (oldest first)
@@ -64,7 +64,7 @@ Layout:
 - Keep CLAUDE.md up to date: add a change-log line for every round of changes and record every new owner instruction.
 
 ## Known gaps
-- Key and layout changes have not been seen rendered by Claude; VoiceOver is untested; multi-bank soundfonts use a best-guess bank mapping (a fallback and a status message cover failures); only the apostrophe-key and Logic layout are mapped (no mod wheel keys 3-8 yet). Build warnings: non-constant range warnings at PianoKeyboard.swift:42 and 48.
+- Key and layout changes have not been seen rendered by Claude; VoiceOver is untested; multi-bank soundfonts use a best-guess bank mapping (a fallback and a status message cover failures); only the apostrophe-key and Logic layout are mapped (no mod wheel keys 3-8 yet). No known build warnings.
 
 
 ## Round 9 change-log
@@ -89,3 +89,6 @@ Layout:
 
 ## Round 14 change-log
 - Automatic build bump restored: build number +1 on every build (counter in Config/build-number, git-ignored; written into the built Info.plist by a build phase; Scripts/bump-build.sh removed). onChange(of:) in InstrumentPicker moved to the two-parameter form (deprecation warning gone).
+
+## Round 15 change-log
+- Key letters use the regular system font (same as the C octave label), no longer bold rounded; non-constant ForEach range warnings fixed with indices; no warnings left.

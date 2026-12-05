@@ -39,13 +39,13 @@ struct PianoKeyboard: View {
             let blackW = whiteW * 0.62
             ZStack(alignment: .topLeading) {
                 HStack(spacing: 0) {
-                    ForEach(0..<whites.count) { i in
+                    ForEach(whites.indices, id: \.self) { i in
                         let n = whites[i]
                         KeyView(isBlack: false, isFirst: i == 0, isLast: i == whites.count - 1, on: active.contains(n), letter: showLetters ? KeyMap.labels[n - base] : nil, noteLabel: n % 12 == 0 ? piano.noteName(n) : nil, accessName: piano.noteName(n), onTap: { piano.tap(n) })
                             .frame(width: whiteW, height: size.height)
                     }
                 }
-                ForEach(0..<blacks.count) { j in
+                ForEach(blacks.indices, id: \.self) { j in
                     let n = blacks[j]
                     KeyView(isBlack: true, isFirst: false, isLast: false, on: active.contains(n), letter: showLetters ? KeyMap.labels[n - base] : nil, noteLabel: nil, accessName: piano.noteName(n), onTap: { piano.tap(n) })
                         .frame(width: blackW, height: size.height * 0.62)

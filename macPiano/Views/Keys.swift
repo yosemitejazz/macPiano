@@ -80,7 +80,7 @@ struct KeyView: View {
             }
             VStack(spacing: 2) {
                 if let letter = letter {
-                    Text(letter).font(.system(size: 13, weight: .bold, design: .rounded))
+                    Text(letter).font(.system(size: 13))
                 }
                 if let noteLabel = noteLabel {
                     Text(noteLabel).font(.system(size: 10))
