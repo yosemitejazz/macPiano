@@ -88,3 +88,18 @@ final class AccidentalsTests: XCTestCase {
         XCTAssertEqual(ChordNamer.name(notes: slash, major7Style: 1, sharps: true), "G" + NoteNames.sharp + "/D" + NoteNames.sharp)
     }
 }
+
+final class KeyStepperTextTests: XCTestCase {
+    func testPlaceholderAtDefault() {
+        XCTAssertEqual(NoteNames.stepperText(transpose: 0, keyMode: false), "Transpose")
+        XCTAssertEqual(NoteNames.stepperText(transpose: 0, keyMode: true), "Key")
+    }
+
+    func testValueOtherwise() {
+        XCTAssertEqual(NoteNames.stepperText(transpose: 3, keyMode: false), "+3")
+        XCTAssertEqual(NoteNames.stepperText(transpose: -2, keyMode: false), "-2")
+        XCTAssertEqual(NoteNames.stepperText(transpose: 3, keyMode: true), "E" + NoteNames.flat)
+        XCTAssertEqual(NoteNames.stepperText(transpose: 3, keyMode: true, sharps: true), "D" + NoteNames.sharp)
+        XCTAssertEqual(NoteNames.stepperText(transpose: 12, keyMode: true), "C")
+    }
+}

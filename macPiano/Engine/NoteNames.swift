@@ -39,6 +39,13 @@ enum NoteNames {
         return keyName.replacingOccurrences(of: flat, with: " flat").replacingOccurrences(of: sharp, with: " sharp")
     }
 
+    // Text in the middle of the Transpose / Key stepper: the caption as a placeholder at the default (0),
+    // otherwise the value ("+3", "-2", or the key name with a scale on).
+    static func stepperText(transpose t: Int, keyMode: Bool, sharps: Bool = false) -> String {
+        if t == 0 { return keyMode ? "Key" : "Transpose" }
+        return keyMode ? keyName(transpose: t, sharps: sharps) : signed(t)
+    }
+
     // Label for the Transpose button and list: "+3", "-2", "0".
     static func signed(_ t: Int) -> String {
         return t > 0 ? "+" + String(t) : String(t)

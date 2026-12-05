@@ -1,15 +1,16 @@
 import SwiftUI
 
-// Transpose / Key stepper, same look as the octave control. It edits settings.transpose (semitones, -12...12).
-// Scale off: caption 'Transpose', value is the signed semitone count. Scale on: caption 'Key', value is the key name.
+// Transpose / Key stepper. It edits settings.transpose (semitones, -12...12).
+// The middle text is the caption ('Transpose' with the scale off, 'Key' with a scale on) while the value is the
+// default (0), like the Scale button's 'Scale' placeholder; otherwise it shows the value (+3, -2, E flat).
 struct KeyStepper: View {
     @ObservedObject var piano: PianoEngine
 
     private var t: Int { return piano.settings.transpose }
     private var keyMode: Bool { return piano.scale != nil }
 
-    private var valueText: String {
-        return keyMode ? NoteNames.keyName(transpose: t, sharps: piano.sharps) : NoteNames.signed(t)
+    private var text: String {
+        return NoteNames.stepperText(transpose: t, keyMode: keyMode, sharps: piano.sharps)
     }
 
     private func step(_ delta: Int) {
@@ -17,21 +18,20 @@ struct KeyStepper: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(keyMode ? "Key" : "Transpose").font(.caption).foregroundColor(.secondary)
-            HStack {
-                Button("-") { step(-1) }
-                    .accessibilityLabel(keyMode ? "Key down" : "Transpose down")
-                Text(valueText).monospacedDigit().frame(minWidth: 40)
-                    .accessibilityLabel(keyMode ? "Key" : "Transpose")
-                    .accessibilityValue(keyMode ? NoteNames.spoken(keyName: valueText) : valueText + " semitones")
-                Button("+") { step(1) }
-                    .accessibilityLabel(keyMode ? "Key up" : "Transpose up")
-            }
-            .frame(height: 24)
+        HStack {
+            Button { step(-1) } label: { Image(systemName: "chevron.down") }
+                .accessibilityLabel("Down one semitone")
+            Text(text)
+                .monospacedDigit()
+                .foregroundColor(t == 0 ? .secondary : .primary)
+                .frame(width: 72)
+                .accessibilityLabel(keyMode ? "Key" : "Transpose")
+                .accessibilityValue(keyMode ? NoteNames.spoken(keyName: NoteNames.keyName(transpose: t, sharps: piano.sharps))
+                                            : NoteNames.signed(t) + " semitones")
+            Button { step(1) } label: { Image(systemName: "chevron.up") }
+                .accessibilityLabel("Up one semitone")
         }
+        .frame(height: 24)
         .fixedSize()
-        // The button row (not the caption) lines up with the other header controls.
-        .alignmentGuide(VerticalAlignment.center) { d in d.height - 12 }
     }
 }
