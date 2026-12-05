@@ -29,7 +29,7 @@ struct ContentView: View {
             LogoView()
             Spacer()
             ScalePicker(piano: piano)
-            KeyPicker(piano: piano)
+            KeyStepper(piano: piano)
             Picker("Soundfont", selection: Binding(get: { piano.currentFontID }, set: { piano.openRecent($0) })) {
                 Text("Apple GM (built in)").tag(PianoEngine.builtInID)
                 ForEach(piano.recentEntries) { entry in
@@ -93,6 +93,7 @@ struct ContentView: View {
             footer
         }
         .padding(18)
-        .frame(minWidth: 1040, minHeight: 470)
+        // Logo keeps its size (LogoView is fixed); this minimum fits the whole header and controls row: measured 1074 pt, plus slack.
+        .frame(minWidth: 1120, minHeight: 470)
     }
 }

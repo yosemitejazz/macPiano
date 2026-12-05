@@ -33,6 +33,9 @@ final class ChordNamerTests: XCTestCase {
 
 final class AccidentalsTests: XCTestCase {
     func testKeyNamesFromTranspose() {
+        XCTAssertEqual(NoteNames.spoken(keyName: "E" + NoteNames.flat), "E flat")
+        XCTAssertEqual(NoteNames.spoken(keyName: "F" + NoteNames.sharp), "F sharp")
+        XCTAssertEqual(NoteNames.spoken(keyName: "C"), "C")
         XCTAssertEqual(NoteNames.keyName(transpose: 0), "C")
         XCTAssertEqual(NoteNames.keyName(transpose: 3), "E" + NoteNames.flat)
         XCTAssertEqual(NoteNames.keyName(transpose: 3, sharps: true), "D" + NoteNames.sharp)

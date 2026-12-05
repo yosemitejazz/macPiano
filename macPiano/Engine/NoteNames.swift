@@ -34,6 +34,11 @@ enum NoteNames {
         return best
     }
 
+    // VoiceOver wording for a key name: "E\u{266D}" reads as "E flat".
+    static func spoken(keyName: String) -> String {
+        return keyName.replacingOccurrences(of: flat, with: " flat").replacingOccurrences(of: sharp, with: " sharp")
+    }
+
     // Label for the Transpose button and list: "+3", "-2", "0".
     static func signed(_ t: Int) -> String {
         return t > 0 ? "+" + String(t) : String(t)
