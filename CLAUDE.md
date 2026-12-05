@@ -106,3 +106,8 @@ Layout:
 
 ## Round 19 change-log
 - Scales regrouped by the third: Dorian, Phrygian, Locrian moved to Minor (Minor now: Dorian, Melodic, Natural, Harmonic, Phrygian, Locrian, Minor Pentatonic, Minor Blues); Major: Lydian, Ionian, Mixolydian, Major Pentatonic, Major Blues. Others (Harmonic Major, bebop, etc.) stay Advanced. Root keys on the scale keyboard are gray (see Features). New test testGroupsFollowTheThird (24 tests, all pass).
+
+## Round 20 change-log
+- Scales reordered and renamed (picker order = array order in Engine/Scales.swift). Major: Major (Ionian), Mixolydian, Lydian, Major Pentatonic, Major Blues. Minor: Minor (Aeolian), Dorian, Phrygian, Locrian, Melodic Minor, Harmonic Minor, Minor Pentatonic, Minor Blues. Advanced unchanged.
+- Standing instruction (owner's ordering preference): Major group goes Ionian, Mixolydian, Lydian; Minor group goes Aeolian, Dorian, Phrygian, Locrian, then Melodic, Harmonic, Pentatonic, Blues. Never call Aeolian "Natural Minor" in the UI.
+- Scale ids are saved in s.scale, so a renamed scale keeps its old id: Scale.init takes an optional id (Minor (Aeolian) keeps natural-minor-aeolian). Scale.aliases adds search terms (Scale.matches, used by ScalePicker): "natural" still finds Minor (Aeolian). New test testPickerOrderAndSearch (25 tests, all pass).

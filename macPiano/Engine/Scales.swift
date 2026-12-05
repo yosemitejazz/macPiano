@@ -13,11 +13,14 @@ struct Scale: Identifiable, Equatable {
     let name: String
     let intervals: [Int]   // semitones above the root, ascending, starting at 0
     let group: ScaleGroup
+    let aliases: [String]  // extra search terms (the picker also matches these)
 
-    init(_ name: String, _ intervals: [Int], _ group: ScaleGroup) {
-        self.id = name.lowercased()
+    // The id comes from the name unless given; ids are saved in UserDefaults (s.scale), so keep them when a scale is renamed.
+    init(_ name: String, _ intervals: [Int], _ group: ScaleGroup, id: String? = nil, aliases: [String] = []) {
+        self.id = id ?? name.lowercased()
             .replacingOccurrences(of: "[^a-z0-9]+", with: "-", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+        self.aliases = aliases
         self.name = name
         self.intervals = intervals
         self.group = group
@@ -49,20 +52,25 @@ struct Scale: Identifiable, Equatable {
         return (0..<KeyMap.scaleRow.count).first { base + offset(step: $0) == note }
     }
 
+    func matches(_ query: String) -> Bool {
+        return name.localizedCaseInsensitiveContains(query) || aliases.contains { $0.localizedCaseInsensitiveContains(query) }
+    }
+
     static let all: [Scale] = [
-        // Major (third = 4), brightest mode first, then pentatonic, then blues
-        Scale("Lydian", [0, 2, 4, 6, 7, 9, 11], .major),
+        // Major (third = 4): Ionian, Mixolydian, Lydian, then pentatonic, then blues
         Scale("Major (Ionian)", [0, 2, 4, 5, 7, 9, 11], .major),
         Scale("Mixolydian", [0, 2, 4, 5, 7, 9, 10], .major),
+        Scale("Lydian", [0, 2, 4, 6, 7, 9, 11], .major),
         Scale("Major Pentatonic", [0, 2, 4, 7, 9], .major),
         Scale("Major Blues", [0, 2, 3, 4, 7, 9], .major),
-        // Minor (third = 3), brightest mode first, then pentatonic, then blues
+        // Minor (third = 3): Aeolian, Dorian, Phrygian, Locrian, then melodic, harmonic, pentatonic, blues
+        // (id kept from the old name "Natural Minor (Aeolian)" so a saved choice still resolves)
+        Scale("Minor (Aeolian)", [0, 2, 3, 5, 7, 8, 10], .minor, id: "natural-minor-aeolian", aliases: ["Natural Minor"]),
         Scale("Dorian", [0, 2, 3, 5, 7, 9, 10], .minor),
-        Scale("Melodic Minor", [0, 2, 3, 5, 7, 9, 11], .minor),
-        Scale("Natural Minor (Aeolian)", [0, 2, 3, 5, 7, 8, 10], .minor),
-        Scale("Harmonic Minor", [0, 2, 3, 5, 7, 8, 11], .minor),
         Scale("Phrygian", [0, 1, 3, 5, 7, 8, 10], .minor),
         Scale("Locrian", [0, 1, 3, 5, 6, 8, 10], .minor),
+        Scale("Melodic Minor", [0, 2, 3, 5, 7, 9, 11], .minor),
+        Scale("Harmonic Minor", [0, 2, 3, 5, 7, 8, 11], .minor),
         Scale("Minor Pentatonic", [0, 3, 5, 7, 10], .minor),
         Scale("Minor Blues", [0, 3, 5, 6, 7, 10], .minor),
         // Advanced

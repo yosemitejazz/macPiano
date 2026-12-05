@@ -61,7 +61,7 @@ final class ScalesTests: XCTestCase {
             XCTAssertTrue(s.intervals.contains(3), s.name)
             XCTAssertFalse(s.intervals.contains(4), s.name)
         }
-        for name in ["Dorian", "Phrygian", "Locrian", "Natural Minor (Aeolian)", "Harmonic Minor", "Melodic Minor", "Minor Pentatonic", "Minor Blues"] {
+        for name in ["Dorian", "Phrygian", "Locrian", "Minor (Aeolian)", "Harmonic Minor", "Melodic Minor", "Minor Pentatonic", "Minor Blues"] {
             XCTAssertEqual(scale(name).group, .minor, name)
         }
         for name in ["Major (Ionian)", "Lydian", "Mixolydian", "Major Pentatonic", "Major Blues"] {
@@ -77,6 +77,17 @@ final class ScalesTests: XCTestCase {
     func testLookup() {
         XCTAssertNil(Scale.find(""))
         XCTAssertEqual(Scale.find("minor-blues")?.name, "Minor Blues")
+        // an id saved before the rename still resolves
+        XCTAssertEqual(Scale.find("natural-minor-aeolian")?.name, "Minor (Aeolian)")
+    }
+
+    func testPickerOrderAndSearch() {
+        XCTAssertEqual(Scale.scales(in: .major).map { $0.name },
+                       ["Major (Ionian)", "Mixolydian", "Lydian", "Major Pentatonic", "Major Blues"])
+        XCTAssertEqual(Scale.scales(in: .minor).map { $0.name },
+                       ["Minor (Aeolian)", "Dorian", "Phrygian", "Locrian", "Melodic Minor", "Harmonic Minor", "Minor Pentatonic", "Minor Blues"])
+        XCTAssertEqual(Scale.all.filter { $0.matches("natural") }.map { $0.name }, ["Minor (Aeolian)"])
+        XCTAssertTrue(Scale.all.contains { $0.matches("aeolian") })
     }
 
     // MARK: on-screen keyboard in scale mode (displayStart 36 = C1, base 60)

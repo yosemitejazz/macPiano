@@ -20,7 +20,7 @@ struct ScalePicker: View {
 
     private var results: [Scale] {
         let q = query.trimmingCharacters(in: .whitespaces)
-        return Scale.all.filter { $0.name.localizedCaseInsensitiveContains(q) }
+        return Scale.all.filter { $0.matches(q) }
     }
 
     private func choose(_ id: String) {
