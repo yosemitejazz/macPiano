@@ -84,16 +84,17 @@ struct PedalSwitch: View {
         ZStack(alignment: .leading) {
             RoundedRectangle(cornerRadius: trackRadius, style: .continuous).fill(track)
 
-            // Padlock at the end the pill is not at: closed = what the right end does, open = left end.
+            // Both padlocks stay in the view permanently, each in a fixed slot, never animated:
+            // closed at the right end, open at the left end. The pill (drawn after them, so on top)
+            // covers the one at its end and reveals the other as it slides away.
             Image(systemName: "lock.fill")
-                .opacity(locked ? 0 : 1)
                 .frame(width: trackWidth - 2 * inset - pillWidth, height: trackHeight)
                 .offset(x: inset + pillWidth)
-                .allowsHitTesting(false)
+                .transaction { $0.animation = nil }
             Image(systemName: "lock.open.fill")
-                .opacity(locked ? 1 : 0)
                 .frame(width: trackWidth - 2 * inset - pillWidth, height: trackHeight)
                 .offset(x: inset)
+                .transaction { $0.animation = nil }
 
             ZStack {
                 RoundedRectangle(cornerRadius: pillRadius, style: .continuous)
