@@ -17,18 +17,27 @@ struct KeyStepper: View {
         piano.settings.transpose = max(-12, min(12, t + delta))
     }
 
+    // Square 24x24 pt bezel (same height as Scale / Soundfont / Load...), glyph 2 pt smaller than the default 13 pt.
+    // A native bordered button adds 24 pt of width and 8 pt of height around its label (measured), so the label
+    // is zero width and 16 pt high and the glyph is an overlay: the bezel comes out exactly 24 x 24.
+    private func chevron(_ name: String) -> some View {
+        Color.clear
+            .frame(width: 0, height: 16)
+            .overlay(Image(systemName: name).font(.system(size: 11)).fixedSize())
+    }
+
     var body: some View {
         HStack {
-            Button { step(-1) } label: { Image(systemName: "chevron.down") }
+            Button { step(-1) } label: { chevron("chevron.down") }
                 .accessibilityLabel("Down one semitone")
             Text(text)
                 .monospacedDigit()
                 .foregroundColor(t == 0 ? .secondary : .primary)
-                .frame(width: 72)
+                .frame(width: 72, height: 24)
                 .accessibilityLabel(keyMode ? "Key" : "Transpose")
                 .accessibilityValue(keyMode ? NoteNames.spoken(keyName: NoteNames.keyName(transpose: t, sharps: piano.sharps))
                                             : NoteNames.signed(t) + " semitones")
-            Button { step(1) } label: { Image(systemName: "chevron.up") }
+            Button { step(1) } label: { chevron("chevron.up") }
                 .accessibilityLabel("Up one semitone")
         }
         .frame(height: 24)

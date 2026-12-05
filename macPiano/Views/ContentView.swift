@@ -94,6 +94,6 @@ struct ContentView: View {
         }
         .padding(18)
         // Logo keeps its size (LogoView is fixed); this minimum fits the whole header and controls row: measured about 1180 pt (Round 28, stepper with chevrons), plus slack.
-        .frame(minWidth: 1230, minHeight: 470)
+        .frame(minWidth: 1200, minHeight: 470)
     }
 }
