@@ -87,13 +87,17 @@ struct ContentView: View {
             controlsRow
             if !piano.statusMessage.isEmpty { StatusBanner(piano: piano) }
             PianoKeyboard(piano: piano, notes: piano.noteState)
-                .frame(height: 210)
+                .frame(minHeight: 208, idealHeight: 210, maxHeight: .infinity)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Piano keyboard")
             footer
         }
-        .padding(18)
-        // Logo keeps its size (LogoView is fixed); this minimum fits the whole header and controls row: measured about 1180 pt (Round 28, stepper with chevrons), plus slack.
-        .frame(minWidth: 1200, minHeight: 470)
+        .padding(.horizontal, 18)
+        .padding(.top, 14)
+        .padding(.bottom, 18)
+        // Minimum window = the owner's mockup (_legacy/refs/window-mockup.png): 1200 x 387 pt including the 32 pt title bar,
+        // so content 1200 x 355 pt. Width: the header and controls row need about 1180 pt (Round 28). Height: top pad 14,
+        // header 26, gap 14, controls row 61 (chord box), gap 14, keyboard 208+, bottom pad 18. The keyboard takes any extra height.
+        .frame(minWidth: 1200, minHeight: 355)
     }
 }
