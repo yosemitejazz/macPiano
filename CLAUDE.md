@@ -166,3 +166,8 @@ Layout:
 
 ## Round 32 change-log
 - Logo lowered 4 pt (owner's request, tried to look balanced; may be revised): LogoView has .offset(y: 4), render-only, so its size, the header row height and the window minimum size are unchanged and no other item moves. Not clipped (checked by screenshot). Tests pass (40).
+
+## Round 33 change-log
+- Standing instruction: the keyboard height is FIXED at 210 pt (supersedes the flexible 208...infinity keyboard of Round 31). Extra window height is empty space with the content block centered, never stretched. Horizontal resizing is unchanged (keyboard and controls scale in width).
+- How: ContentView wraps the VStack in `CenteredBlock` (custom Layout, same file). The block keeps its natural height; at the minimum height it sits 14 pt below the top and 18 pt above the bottom; in a taller window the extra height goes first 0...4 pt to the top (14 -> 18, so the margins become equal), then is split in half (equal space above and below, same window background). The minimum window height now follows the content: 14 + 26 + 14 + 61 + 14 + 210 + 18 = 357 pt content = 389 pt with the 32 pt title bar (was 387 with the 208 pt keyboard). A status banner or the MIDI footer raise the minimum automatically. The explicit minHeight is gone; minWidth stays 1200. Default window size = the minimum, 1200 x 389 pt (looks right, unchanged).
+- Checked by screenshot at the minimum (1200 x 389; a request for 300 pt high clamps to 389) and at 1200 x 760: header, controls and keyboard keep their size, empty space above (~202 pt) and below (~202 pt) equal. MIDI footer case not seen on screen (no device connected); it is covered by construction (the layout uses the content's natural height). 40 tests pass.
