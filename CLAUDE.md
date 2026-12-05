@@ -17,6 +17,7 @@ macPiano's identity is a SIMPLE look, unlike its competitors. Do not add visual 
 - Keep replies concise.
 
 ## Build and run
+Normal way: Scripts/run.sh (quits the running app, deletes the old build, builds Release into build/DerivedData, copies the app to build/macPiano.app, prints version/build, opens it; about 25 s). Add --universal for a universal build. On build failure it stops, keeps the previous build/macPiano.app and opens nothing. build/ is git-ignored.
 Xcode project, generated with XcodeGen from project.yml (macPiano.xcodeproj is generated: run Scripts/generate-project.sh after changing project.yml or adding/removing files).
 - Release (universal): cd ~/Development/macPiano && xcodebuild -project macPiano.xcodeproj -scheme macPiano -configuration Release -destination 'generic/platform=macOS' build
 - Tests: xcodebuild -project macPiano.xcodeproj -scheme macPiano -destination 'platform=macOS' test
@@ -43,7 +44,7 @@ Layout:
 - MIDI input via CoreMIDI: note on/off, velocity, pitch wheel, sustain (CC64), other CCs passed through, program change. Per-device on/off, channel filter, ignore program change in Settings.
 - Chord display (top right of the controls row): jazz chord notation (maj7 as a triangle or as maj7, half-diminished, diminished, alterations such as 7b9, 7alt, slash chords). Reads the sounding notes including transpose. Can be hidden in Settings.
 - Settings tabs: Audio and MIDI (output device, MIDI inputs, channel, program change, soundfont history), Keyboard (default velocity, velocity step, bend range and speed, sustain key and latch, octave limit, mouse velocity, Reset Input), Tuning (transpose +/-12, A4 reference 400-480 Hz), Appearance (Follow system / Light / Dark, key letters, chord display, major 7 symbol, middle C name).
-- Keys on screen: white keys are slightly dimmed (not pure white), flat colors. Gray outline on white keys only; a pressed key is filled with the accent color over the outline. White keys are rounded at the bottom only (the first and last visible key also round their outer top corner). Black keys are rounded at the bottom only. Key letters use the regular system font (size 13, same as the C octave label), not bold rounded.
+- Keys on screen: white keys are slightly dimmed (not pure white), flat colors. Gray outline on white keys only; a pressed key is filled with the accent color over the outline. White keys are rounded at the bottom only (the first and last visible key also round their outer top corner). Black keys are rounded at the bottom only. Key letters use the system font (size 13, semibold SF, not rounded; see Round 16), same size as the C octave label.
 - Error messages appear in a banner above the keyboard (Dismiss, and Choose Another... for failed loads). VoiceOver labels exist on all controls and keys (not yet tested with VoiceOver).
 
 ## Change-log (oldest first)
@@ -92,3 +93,6 @@ Layout:
 
 ## Round 15 change-log
 - Key letters use the regular system font (same as the C octave label), no longer bold rounded; non-constant ForEach range warnings fixed with indices; no warnings left.
+
+## Round 16 change-log
+- Key letters are now semibold SF (.system(size: 13, weight: .semibold)). Added Scripts/run.sh (quit, delete old build, build Release into build/DerivedData, ditto to build/macPiano.app, print version, open; --universal option; stops without opening a stale app on failure). Builds in about 23 s. Unit tests pass (9).
