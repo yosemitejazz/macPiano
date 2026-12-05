@@ -35,7 +35,7 @@ struct KeyStepper: View {
 
     var body: some View {
         HStack {
-            Button { step(-1) } label: { chevron("chevron.down", dx: 0, dy: 1.6) }
+            Button { step(-1) } label: { chevron("chevron.down", dx: 0, dy: 0.6) }
                 .accessibilityLabel("Down one semitone")
             Text(text)
                 .monospacedDigit()

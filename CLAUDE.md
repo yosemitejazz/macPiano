@@ -174,3 +174,6 @@ Layout:
 
 ## Round 34 change-log
 - Upper header row (Scale, Key stepper, Soundfont, Load..., Instrument; not the logo) is rendered 1 pt lower via per-item .offset(y: 1) (render-only, layout and minimum size unchanged, still 1200 x 389 pt). Logo offset 4 -> 3 pt (raised 1 pt). Chord box caption 'CHORD' -> 'Chord' (same font/size/color; VoiceOver label was already 'Chord'). Checked by screenshot; 40 tests pass; build 83.
+
+## Round 35 change-log
+- Down chevron of the Key / Transpose stepper raised 1 pt: dy +1.6 -> +0.6 (owner request; up chevron unchanged at -0.4). Checked by screenshot; 40 tests pass; build 85.
