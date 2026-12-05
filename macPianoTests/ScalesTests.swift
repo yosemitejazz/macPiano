@@ -55,6 +55,20 @@ final class ScalesTests: XCTestCase {
         }
     }
 
+    func testGroupsFollowTheThird() {
+        for s in Scale.scales(in: .major) { XCTAssertTrue(s.intervals.contains(4), s.name) }
+        for s in Scale.scales(in: .minor) {
+            XCTAssertTrue(s.intervals.contains(3), s.name)
+            XCTAssertFalse(s.intervals.contains(4), s.name)
+        }
+        for name in ["Dorian", "Phrygian", "Locrian", "Natural Minor (Aeolian)", "Harmonic Minor", "Melodic Minor", "Minor Pentatonic", "Minor Blues"] {
+            XCTAssertEqual(scale(name).group, .minor, name)
+        }
+        for name in ["Major (Ionian)", "Lydian", "Mixolydian", "Major Pentatonic", "Major Blues"] {
+            XCTAssertEqual(scale(name).group, .major, name)
+        }
+    }
+
     func testNoTwoScalesShareIntervals() {
         let all = Scale.all.map { $0.intervals.map(String.init).joined(separator: ",") }
         XCTAssertEqual(Set(all).count, all.count)

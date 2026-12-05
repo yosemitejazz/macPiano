@@ -49,7 +49,7 @@ struct PianoKeyboard: View {
                 HStack(spacing: 0) {
                     ForEach(whites.indices, id: \.self) { i in
                         let n = whites[i]
-                        KeyView(isBlack: false, isFirst: i == 0, isLast: i == whites.count - 1, on: active.contains(n), letter: showLetters ? letter(for: n, base: base, scale: scale) : nil, noteLabel: n % 12 == 0 ? piano.noteName(n) : nil, accessName: piano.noteName(n), onTap: { piano.tap(n) })
+                        KeyView(isBlack: false, isFirst: i == 0, isLast: i == whites.count - 1, isRoot: scale != nil && n % 12 == 0, on: active.contains(n), letter: showLetters ? letter(for: n, base: base, scale: scale) : nil, noteLabel: n % 12 == 0 ? piano.noteName(n) : nil, accessName: piano.noteName(n), onTap: { piano.tap(n) })
                             .frame(width: whiteW, height: size.height)
                     }
                 }

@@ -50,19 +50,19 @@ struct Scale: Identifiable, Equatable {
     }
 
     static let all: [Scale] = [
-        // Major
-        Scale("Major (Ionian)", [0, 2, 4, 5, 7, 9, 11], .major),
-        Scale("Dorian", [0, 2, 3, 5, 7, 9, 10], .major),
-        Scale("Phrygian", [0, 1, 3, 5, 7, 8, 10], .major),
+        // Major (third = 4), brightest mode first, then pentatonic, then blues
         Scale("Lydian", [0, 2, 4, 6, 7, 9, 11], .major),
+        Scale("Major (Ionian)", [0, 2, 4, 5, 7, 9, 11], .major),
         Scale("Mixolydian", [0, 2, 4, 5, 7, 9, 10], .major),
-        Scale("Locrian", [0, 1, 3, 5, 6, 8, 10], .major),
         Scale("Major Pentatonic", [0, 2, 4, 7, 9], .major),
         Scale("Major Blues", [0, 2, 3, 4, 7, 9], .major),
-        // Minor
+        // Minor (third = 3), brightest mode first, then pentatonic, then blues
+        Scale("Dorian", [0, 2, 3, 5, 7, 9, 10], .minor),
+        Scale("Melodic Minor", [0, 2, 3, 5, 7, 9, 11], .minor),
         Scale("Natural Minor (Aeolian)", [0, 2, 3, 5, 7, 8, 10], .minor),
         Scale("Harmonic Minor", [0, 2, 3, 5, 7, 8, 11], .minor),
-        Scale("Melodic Minor", [0, 2, 3, 5, 7, 9, 11], .minor),
+        Scale("Phrygian", [0, 1, 3, 5, 7, 8, 10], .minor),
+        Scale("Locrian", [0, 1, 3, 5, 6, 8, 10], .minor),
         Scale("Minor Pentatonic", [0, 3, 5, 7, 10], .minor),
         Scale("Minor Blues", [0, 3, 5, 6, 7, 10], .minor),
         // Advanced

@@ -10,6 +10,8 @@ enum KeyColors {
         }))
     }
     static let white = dynamic(0xFA, 0xFE)        // #FAFAFA light, #FEFEFE dark
+    // Root keys of the scale keyboard: clearly darker than a normal white key
+    static let root = dynamic(0xCC, 0xBD)         // #CCCCCC light, #BDBDBD dark
     static let outline = dynamic(0xE5, 0xE5)      // #E5E5E5 both modes
     static let black = dynamic(15.3, 12.75)
     static let labelOnWhite = Color(nsColor: NSColor(white: 0.30, alpha: 1.0))
@@ -58,6 +60,7 @@ struct KeyView: View {
     let isBlack: Bool
     let isFirst: Bool
     let isLast: Bool
+    var isRoot: Bool = false
     let on: Bool
     let letter: String?
     let noteLabel: String?
@@ -73,7 +76,7 @@ struct KeyView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            shape.fill(isBlack ? KeyColors.black : KeyColors.white)
+            shape.fill(isBlack ? KeyColors.black : (isRoot ? KeyColors.root : KeyColors.white))
             shape.fill(Color.accentColor).opacity(on ? 1 : 0)
             if !isBlack {
                 shape.stroke(KeyColors.outline, lineWidth: 1).clipShape(shape).opacity(on ? 0 : 1)
