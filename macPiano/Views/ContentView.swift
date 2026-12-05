@@ -28,6 +28,7 @@ struct ContentView: View {
         HStack(spacing: 10) {
             LogoView()
             Spacer()
+            ScalePicker(piano: piano)
             Picker("Soundfont", selection: Binding(get: { piano.currentFontID }, set: { piano.openRecent($0) })) {
                 Text("Apple GM (built in)").tag(PianoEngine.builtInID)
                 ForEach(piano.recentEntries) { entry in
@@ -37,7 +38,6 @@ struct ContentView: View {
             .frame(width: 270)
             Button("Load...") { piano.chooseSoundFont() }
             InstrumentPicker(piano: piano)
-            ScalePicker(piano: piano)
         }
     }
 

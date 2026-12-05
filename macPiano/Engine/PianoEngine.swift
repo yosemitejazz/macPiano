@@ -588,12 +588,28 @@ final class PianoEngine: ObservableObject {
         return window.title != "macPiano"
     }
 
+    // Plain, unmapped key presses in the piano window are dropped here so they never travel the responder
+    // chain to the system error beep. Command/Control/Option shortcuts, text editing, Space/Tab (focus and
+    // button activation) and the arrow keys (focused sliders) are left alone. Only reached when the piano
+    // window is key and no popover or menu is open (see keysSuspended).
+    private func swallowsUnmapped(_ event: NSEvent) -> Bool {
+        if event.type != .keyDown { return false }
+        if !event.modifierFlags.intersection([.command, .control, .option]).isEmpty { return false }
+        if NSApp.keyWindow?.firstResponder is NSText { return false }
+        switch event.keyCode {
+        case 48, 49, 123, 124, 125, 126: return false
+        default: return true
+        }
+    }
+
     private func startKeyboardCapture() {
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
             guard let self = self else { return event }
             if self.keysSuspended() { return event }
             let code = event.keyCode
-            if !self.isActiveKey(code) { return event }
+            if !self.isActiveKey(code) {
+                return self.swallowsUnmapped(event) ? nil : event
+            }
             if event.type == .keyDown {
                 if !event.modifierFlags.intersection([.command, .control]).isEmpty { return event }
                 if event.isARepeat {

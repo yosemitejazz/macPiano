@@ -13,7 +13,7 @@ enum KeyColors {
     // Root keys of the scale keyboard: clearly darker than a normal white key
     static let root = dynamic(0xCC, 0xBD)         // #CCCCCC light, #BDBDBD dark
     static let outline = dynamic(0xE5, 0xE5)      // #E5E5E5 both modes
-    static let black = dynamic(15.3, 12.75)
+    static let black = dynamic(0x12, 0x12)        // #121212 both modes
     static let labelOnWhite = Color(nsColor: NSColor(white: 0.30, alpha: 1.0))
 }
 
