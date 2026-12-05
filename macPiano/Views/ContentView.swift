@@ -57,11 +57,8 @@ struct ContentView: View {
 
     private var pedalBox: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Sustain (Space)").font(.caption).foregroundColor(.secondary)
-            Toggle("Pedal", isOn: Binding(get: { piano.sustainOn }, set: { piano.setSustain($0) }))
-                .toggleStyle(.button)
-                .accessibilityLabel("Sustain pedal")
-                .frame(height: 24)
+            Text("Pedal (Space)").font(.caption).foregroundColor(.secondary)
+            PedalSwitch(piano: piano)
         }
     }
 

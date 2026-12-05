@@ -44,7 +44,14 @@ final class PianoEngine: ObservableObject {
         get { return levels.volume }
         set { levels.volume = newValue }
     }
-    @Published var sustainOn = false
+    // Pedal sources (lock, Space/Tab, mouse on the pill, MIDI CC64); down if any is down.
+    @Published private(set) var pedal = PedalState() {
+        didSet {
+            guard pedal.isDown != oldValue.isDown else { return }
+            sampler.sendController(64, withValue: pedal.isDown ? 127 : 0, onChannel: 0)
+        }
+    }
+    var sustainOn: Bool { pedal.isDown }
     let noteState = NoteState()
     var activeNotes: Set<Int> {
         get { return noteState.active }
@@ -113,7 +120,7 @@ final class PianoEngine: ObservableObject {
         startKeyPolling()
         setupSettingsObservers()
         NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.panic()
+            self?.panic(keepLock: true)   // switching apps must not drop the pedal lock
         }
     }
 
@@ -458,7 +465,7 @@ final class PianoEngine: ObservableObject {
         }
     }
 
-    func panic() {
+    func panic(keepLock: Bool = false) {
         for s in sounding.values {
             sampler.stopNote(UInt8(s), onChannel: 0)
         }
@@ -466,7 +473,7 @@ final class PianoEngine: ObservableObject {
         activeNotes.removeAll()
         heldKeys.removeAll()
         mouseNote = nil
-        setSustain(false)
+        pedal = PedalState(locked: keepLock && pedal.locked)   // releases every source; Reset Input also unlocks
         bendTarget = nil
         applyBend(0)
         sampler.sendController(123, withValue: 0, onChannel: 0)
@@ -483,11 +490,8 @@ final class PianoEngine: ObservableObject {
 
     // MARK: Sustain and pitch bend
 
-    func setSustain(_ on: Bool) {
-        guard on != sustainOn else { return }
-        sustainOn = on
-        sampler.sendController(64, withValue: on ? 127 : 0, onChannel: 0)
-    }
+    func setPedalLocked(_ on: Bool) { pedal.locked = on }
+    func setPedalMouse(_ on: Bool) { pedal.mouse = on }
 
     func setBendRange(_ semitones: Int) {
         bendRange = semitones
@@ -683,7 +687,7 @@ final class PianoEngine: ObservableObject {
         case KeyMap.bendUp:
             setBendTarget(1)
         case KeyMap.sustain, KeyMap.sustainAlt:
-            setSustain(settings.sustainLatch ? !sustainOn : true)
+            pedal.space = true
         default:
             break
         }
@@ -699,7 +703,7 @@ final class PianoEngine: ObservableObject {
         }
         switch code {
         case KeyMap.sustain, KeyMap.sustainAlt:
-            if !settings.sustainLatch { setSustain(false) }
+            pedal.space = false
         case KeyMap.bendDown, KeyMap.bendUp:
             setBendTarget(0)
         default:
@@ -784,7 +788,7 @@ final class PianoEngine: ObservableObject {
             applyRawBend(Int(d1) | (Int(d2) << 7))
         case 0xB0:
             if d1 == 64 {
-                setSustain(d2 >= 64)
+                pedal.midi = d2 >= 64
             } else if d1 == 123 || d1 == 120 {
                 panic()
             } else {

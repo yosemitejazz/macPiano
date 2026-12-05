@@ -21,7 +21,6 @@ final class AppSettings: ObservableObject {
     @Published var velocityStep = 10 { didSet { d.set(velocityStep, forKey: "s.velocityStep") } }
     @Published var bendSpeed = 0.12 { didSet { d.set(bendSpeed, forKey: "s.bendSpeed") } }
     @Published var sustainKey = 0 { didSet { d.set(sustainKey, forKey: "s.sustainKey") } }
-    @Published var sustainLatch = false { didSet { d.set(sustainLatch, forKey: "s.sustainLatch") } }
     @Published var octaveRange = 4 { didSet { d.set(octaveRange, forKey: "s.octaveRange") } }
 
     // Tuning
@@ -50,7 +49,6 @@ final class AppSettings: ObservableObject {
         if let v = u.object(forKey: "s.velocityStep") as? Int { velocityStep = v }
         if let v = u.object(forKey: "s.bendSpeed") as? Double { bendSpeed = v }
         if let v = u.object(forKey: "s.sustainKey") as? Int { sustainKey = v }
-        if u.object(forKey: "s.sustainLatch") != nil { sustainLatch = u.bool(forKey: "s.sustainLatch") }
         if let v = u.object(forKey: "s.octaveRange") as? Int { octaveRange = v }
         if let v = u.object(forKey: "s.transpose") as? Int { transpose = v }
         if let v = u.object(forKey: "s.a4") as? Double { a4 = v }
@@ -161,7 +159,6 @@ struct SettingsView: View {
                     Text("Space only").tag(1)
                     Text("Tab only").tag(2)
                 }
-                Toggle("Latch: press once to hold, again to release", isOn: $settings.sustainLatch)
             }
             Section("Octaves") {
                 Picker("Octave shift limit", selection: $settings.octaveRange) {
