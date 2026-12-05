@@ -46,10 +46,10 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Octave (Z / X)").font(.caption).foregroundColor(.secondary)
             HStack {
-                Button("-") { piano.shiftOctave(-1) }
+                Button { piano.shiftOctave(-1) } label: { squareButtonLabel(dx: 0.15, dy: -1.2) { Text("-") } }
                     .accessibilityLabel("Octave down")
                 Text(piano.octaveLabel).monospacedDigit().frame(minWidth: 80)
-                Button("+") { piano.shiftOctave(1) }
+                Button { piano.shiftOctave(1) } label: { squareButtonLabel(dx: 0.2, dy: -1.15) { Text("+") } }
                     .accessibilityLabel("Octave up")
             }
             .frame(height: 24)
