@@ -30,3 +30,58 @@ final class ChordNamerTests: XCTestCase {
                        ChordNamer.name(notes: [60, 64, 67], major7Style: 1))
     }
 }
+
+final class AccidentalsTests: XCTestCase {
+    func testKeyNamesFromTranspose() {
+        XCTAssertEqual(NoteNames.keyName(transpose: 0), "C")
+        XCTAssertEqual(NoteNames.keyName(transpose: 3), "E" + NoteNames.flat)
+        XCTAssertEqual(NoteNames.keyName(transpose: 3, sharps: true), "D" + NoteNames.sharp)
+        XCTAssertEqual(NoteNames.keyName(transpose: -2), "B" + NoteNames.flat)
+        XCTAssertEqual(NoteNames.keyName(transpose: -2, sharps: true), "A" + NoteNames.sharp)
+        XCTAssertEqual(NoteNames.keyName(transpose: 12), "C")
+        XCTAssertEqual(NoteNames.keyName(transpose: -12), "C")
+        XCTAssertEqual(NoteNames.keyName(transpose: 6), "G" + NoteNames.flat)
+        XCTAssertEqual(NoteNames.keyName(transpose: 6, sharps: true), "F" + NoteNames.sharp)
+    }
+
+    func testPickingAKeyKeepsTheOctaveRange() {
+        XCTAssertEqual(NoteNames.transpose(forKey: 7, current: 3), 7)     // +3 then G
+        XCTAssertEqual(NoteNames.transpose(forKey: 7, current: -5), -5)   // -5 is already G
+        XCTAssertEqual(NoteNames.transpose(forKey: 7, current: -3), -5)
+        XCTAssertEqual(NoteNames.transpose(forKey: 0, current: 12), 12)   // C stays an octave up
+        XCTAssertEqual(NoteNames.transpose(forKey: 0, current: -12), -12)
+        XCTAssertEqual(NoteNames.transpose(forKey: 0, current: 5), 0)
+        XCTAssertEqual(NoteNames.transpose(forKey: 6, current: 0), 6)     // tie goes up
+        for current in -12...12 {
+            for pc in 0..<12 {
+                let v = NoteNames.transpose(forKey: pc, current: current)
+                XCTAssertTrue((-12...12).contains(v))
+                XCTAssertEqual(((v % 12) + 12) % 12, pc)
+            }
+        }
+    }
+
+    func testSignedLabel() {
+        XCTAssertEqual(NoteNames.signed(3), "+3")
+        XCTAssertEqual(NoteNames.signed(-2), "-2")
+        XCTAssertEqual(NoteNames.signed(0), "0")
+    }
+
+    func testNoteNamesWithAccidentalsAndLogicOctaves() {
+        XCTAssertEqual(PianoEngine.noteName(60), "C3")
+        XCTAssertEqual(PianoEngine.noteName(63), "E" + NoteNames.flat + "3")
+        XCTAssertEqual(PianoEngine.noteName(63, sharps: true), "D" + NoteNames.sharp + "3")
+        XCTAssertEqual(PianoEngine.noteName(63, middleC: 4), "E" + NoteNames.flat + "4")
+        XCTAssertEqual(PianoEngine.noteName(-3), "A-3")   // below note 0 must not crash
+    }
+
+    func testChordRootsAndSlashBassFollowAccidentals() {
+        let abmaj7 = [56, 60, 63, 67]   // A-flat C E-flat G: A-flat maj7
+        XCTAssertEqual(ChordNamer.name(notes: abmaj7, major7Style: 1), "A" + NoteNames.flat + "maj7")
+        XCTAssertEqual(ChordNamer.name(notes: abmaj7, major7Style: 1, sharps: true), "G" + NoteNames.sharp + "maj7")
+        // slash chord: the bass name follows the setting too (A-flat major over E-flat)
+        let slash = [63, 68, 72]
+        XCTAssertEqual(ChordNamer.name(notes: slash, major7Style: 1), "A" + NoteNames.flat + "/E" + NoteNames.flat)
+        XCTAssertEqual(ChordNamer.name(notes: slash, major7Style: 1, sharps: true), "G" + NoteNames.sharp + "/D" + NoteNames.sharp)
+    }
+}

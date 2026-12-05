@@ -19,9 +19,9 @@ final class PianoEngine: ObservableObject {
 
     static let pm = String(Character(UnicodeScalar(UInt8(0xB1))))
 
-    static func noteName(_ n: Int, middleC: Int = 3) -> String {
-        let names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-        return names[n % 12] + String(n / 12 - 5 + middleC)   // middleC 3 = Logic convention (60 = C3), 4 = scientific (60 = C4)
+    static func noteName(_ n: Int, middleC: Int = 3, sharps: Bool = false) -> String {
+        let octave = Int((Double(n) / 12).rounded(.down))
+        return NoteNames.pitchClass(n, sharps: sharps) + String(octave - 5 + middleC)   // middleC 3 = Logic convention (60 = C3), 4 = scientific (60 = C4)
     }
 
     static let gmFamilies = ["Piano", "Chromatic Percussion", "Organ", "Guitar", "Bass", "Strings", "Ensemble", "Brass", "Reed", "Pipe", "Synth Lead", "Synth Pad", "Synth Effects", "Ethnic", "Percussive", "Sound Effects"]
@@ -93,9 +93,12 @@ final class PianoEngine: ObservableObject {
 
     var baseNote: Int { return 60 + 12 * octaveShift }
     var scale: Scale? { return Scale.find(settings.scaleID) }
-    func noteName(_ n: Int) -> String { return PianoEngine.noteName(n, middleC: settings.middleC) }
+    var sharps: Bool { return settings.accidentals == 1 }
+    func noteName(_ n: Int) -> String { return PianoEngine.noteName(n, middleC: settings.middleC, sharps: sharps) }
+    // Name of the note a scale key sounds as (transpose included): the key's root shows as e.g. E♭3 at +3.
+    func soundingName(_ n: Int) -> String { return noteName(n + settings.transpose) }
     var chordName: String? {
-        return ChordNamer.name(notes: activeNotes.map { $0 + settings.transpose }, major7Style: settings.major7Style)
+        return ChordNamer.name(notes: activeNotes.map { $0 + settings.transpose }, major7Style: settings.major7Style, sharps: sharps)
     }
     var octaveLabel: String { return noteName(baseNote) + " to " + noteName(baseNote + 17) }
     var displayStart: Int { return max(0, min(60, baseNote - 24)) }

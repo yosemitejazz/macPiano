@@ -29,6 +29,7 @@ struct ContentView: View {
             LogoView()
             Spacer()
             ScalePicker(piano: piano)
+            KeyPicker(piano: piano)
             Picker("Soundfont", selection: Binding(get: { piano.currentFontID }, set: { piano.openRecent($0) })) {
                 Text("Apple GM (built in)").tag(PianoEngine.builtInID)
                 ForEach(piano.recentEntries) { entry in

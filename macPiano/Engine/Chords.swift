@@ -13,12 +13,9 @@ enum ChordNamer {
     private static let dimSign = glyph(0xB0)
     private static let halfDim = glyph(0xF8)
 
-    private static let rootNames: [String] = [
-        "C", "D" + flat, "D", "E" + flat, "E", "F", "F" + sharp, "G", "A" + flat, "A", "B" + flat, "B"
-    ]
-
     // major7Style: 0 = triangle (CΔ7), 1 = letters (Cmaj7)
-    static func name(notes: [Int], major7Style: Int) -> String? {
+    static func name(notes: [Int], major7Style: Int, sharps: Bool = false) -> String? {
+        let rootNames = NoteNames.pitchClasses(sharps: sharps)
         let pcs = Set(notes.map { (($0 % 12) + 12) % 12 })
         if pcs.count < 3 { return nil }
         guard let lowest = notes.min() else { return nil }

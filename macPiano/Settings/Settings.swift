@@ -25,6 +25,7 @@ final class AppSettings: ObservableObject {
 
     // Tuning
     @Published var transpose = 0 { didSet { d.set(transpose, forKey: "s.transpose") } }
+    @Published var accidentals = 0 { didSet { d.set(accidentals, forKey: "s.accidentals") } }   // 0 = flats, 1 = sharps
     @Published var a4 = 440.0 { didSet { d.set(a4, forKey: "s.a4") } }
 
     // Appearance
@@ -51,6 +52,7 @@ final class AppSettings: ObservableObject {
         if let v = u.object(forKey: "s.sustainKey") as? Int { sustainKey = v }
         if let v = u.object(forKey: "s.octaveRange") as? Int { octaveRange = v }
         if let v = u.object(forKey: "s.transpose") as? Int { transpose = v }
+        if let v = u.object(forKey: "s.accidentals") as? Int { accidentals = v == 1 ? 1 : 0 }
         if let v = u.object(forKey: "s.a4") as? Double { a4 = v }
         if u.object(forKey: "s.showKeyLabels") != nil { showKeyLabels = u.bool(forKey: "s.showKeyLabels") }
         if let v = u.object(forKey: "s.middleC") as? Int { middleC = v }
@@ -177,18 +179,17 @@ struct SettingsView: View {
         .formStyle(.grouped)
     }
 
-    private var transposeText: String {
-        let t = settings.transpose
-        return (t > 0 ? "+" : "") + String(t) + " semitones"
-    }
-
     private var tuningTab: some View {
         Form {
-            Section("Transpose (keyboard, mouse and MIDI)") {
-                Stepper(value: $settings.transpose, in: -12...12) {
-                    Text("Transpose: " + transposeText)
+            Section("Note names") {
+                Picker("Accidentals", selection: $settings.accidentals) {
+                    Text("Flats (E" + NoteNames.flat + ")").tag(0)
+                    Text("Sharps (D" + NoteNames.sharp + ")").tag(1)
                 }
-                Button("Reset transpose") { settings.transpose = 0 }
+                .pickerStyle(.segmented)
+                Text("Used for the Key list, the root labels on the scale keyboard and the chord display. Transpose and Key are in the main window.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
             }
             Section("Reference pitch") {
                 Stepper(value: $settings.a4, in: 400...480, step: 0.5) {

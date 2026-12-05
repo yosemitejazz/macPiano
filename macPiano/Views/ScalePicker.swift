@@ -11,7 +11,13 @@ struct ScalePicker: View {
     private var current: Scale? { return piano.scale }
 
     private var currentTitle: String {
-        return "Scale: " + (current?.name ?? "Off")
+        return current?.name ?? "Scale"   // placeholder while Off; the list item for Off reads OFF
+    }
+
+    // "of" / "off" find the OFF row (it is not a scale, so Scale.matches never sees it)
+    private var offMatches: Bool {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        return q.count >= 2 && "off".hasPrefix(q)
     }
 
     private var searching: Bool {
@@ -47,14 +53,17 @@ struct ScalePicker: View {
                 .textFieldStyle(.roundedBorder)
                 .focused($searchFocused)
                 .onSubmit {
-                    if let first = results.first, searching { choose(first.id) }
+                    if searching {
+                        if offMatches { choose("") } else if let first = results.first { choose(first.id) }
+                    }
                 }
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     if searching {
+                        if offMatches { PresetRow(title: "OFF", selected: current == nil, action: { choose("") }) }
                         ForEach(results) { s in row(s) }
                     } else {
-                        PresetRow(title: "Off", selected: current == nil, action: { choose("") })
+                        PresetRow(title: "OFF", selected: current == nil, action: { choose("") })
                         header(ScaleGroup.major.rawValue)
                         ForEach(Scale.scales(in: .major)) { s in row(s) }
                         header(ScaleGroup.minor.rawValue)
@@ -73,7 +82,7 @@ struct ScalePicker: View {
                     }
                 }
             }
-            if searching && results.isEmpty {
+            if searching && results.isEmpty && !offMatches {
                 Text("No matches").foregroundColor(.secondary)
             }
         }
@@ -91,7 +100,7 @@ struct ScalePicker: View {
             Text(currentTitle)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .frame(width: 190)
+                .frame(width: 150)
         }
         .accessibilityLabel("Choose scale")
         .accessibilityValue(current?.name ?? "Off")
