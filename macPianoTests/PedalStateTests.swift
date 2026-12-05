@@ -12,9 +12,7 @@ final class PedalStateTests: XCTestCase {
     }
 
     func testReleasingOneSourceKeepsTheOthers() {
-        var p = PedalState(locked: true, space: true)
-        p.space = false
-        XCTAssertTrue(p.isDown)          // locked: releasing Space keeps it on
+        var p = PedalState(locked: true)
         p.locked = false
         XCTAssertFalse(p.isDown)
         p = PedalState(space: true, midi: true)
@@ -22,11 +20,40 @@ final class PedalStateTests: XCTestCase {
         XCTAssertTrue(p.isDown)
     }
 
-    func testUnlockingWhileSpaceHeldKeepsPedalDown() {
-        var p = PedalState(locked: true, space: true)
-        p.locked = false
+    func testLockDisablesSpaceAndMouse() {
+        var p = PedalState()
+        p.setLocked(true)
+        p.setSpace(true)
+        p.setMouse(true)
+        XCTAssertFalse(p.space)
+        XCTAssertFalse(p.mouse)
+        p.setLocked(false)
+        XCTAssertFalse(p.isDown)          // Space presses while locked did nothing
+    }
+
+    func testLockingClearsAHeldSpace() {
+        var p = PedalState(space: true)
+        p.setLocked(true)
+        XCTAssertFalse(p.space)
+        XCTAssertTrue(p.isDown)           // still down because of the lock
+        p.setLocked(false)
+        XCTAssertFalse(p.isDown)
+    }
+
+    func testMidiStillWorksWhileLocked() {
+        var p = PedalState()
+        p.setLocked(true)
+        p.midi = true
+        p.setLocked(false)
         XCTAssertTrue(p.isDown)
-        XCTAssertTrue(p.isHeld)
+    }
+
+    func testSpaceWorksWhenUnlocked() {
+        var p = PedalState()
+        p.setSpace(true)
+        XCTAssertTrue(p.isDown)
+        p.setSpace(false)
+        XCTAssertFalse(p.isDown)
     }
 
     func testHeldIgnoresTheLock() {

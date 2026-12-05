@@ -490,8 +490,8 @@ final class PianoEngine: ObservableObject {
 
     // MARK: Sustain and pitch bend
 
-    func setPedalLocked(_ on: Bool) { pedal.locked = on }
-    func setPedalMouse(_ on: Bool) { pedal.mouse = on }
+    func setPedalLocked(_ on: Bool) { pedal.setLocked(on) }
+    func setPedalMouse(_ on: Bool) { pedal.setMouse(on) }
 
     func setBendRange(_ semitones: Int) {
         bendRange = semitones
@@ -687,7 +687,7 @@ final class PianoEngine: ObservableObject {
         case KeyMap.bendUp:
             setBendTarget(1)
         case KeyMap.sustain, KeyMap.sustainAlt:
-            pedal.space = true
+            pedal.setSpace(true)
         default:
             break
         }
@@ -703,7 +703,7 @@ final class PianoEngine: ObservableObject {
         }
         switch code {
         case KeyMap.sustain, KeyMap.sustainAlt:
-            pedal.space = false
+            pedal.setSpace(false)
         case KeyMap.bendDown, KeyMap.bendUp:
             setBendTarget(0)
         default:

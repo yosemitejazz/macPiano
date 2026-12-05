@@ -9,22 +9,32 @@ struct PedalState: Equatable {
     var midi = false     // MIDI CC64 from a keyboard
 
     var isDown: Bool { locked || space || mouse || midi }
+    // While locked, the Space/Tab key and the mouse-hold on the pill are disabled; MIDI CC64 is not.
+    mutating func setLocked(_ on: Bool) {
+        locked = on
+        if on { space = false; mouse = false }
+    }
+    mutating func setSpace(_ on: Bool) { if !locked { space = on } }
+    mutating func setMouse(_ on: Bool) { if !locked { mouse = on } }
     // Physically pressed right now (everything except the lock); drives the pill's pressed look.
     var isHeld: Bool { space || mouse || midi }
 }
 
-// Pedal control: a track with a Sustain pill and a padlock. Pill at the left = unlocked,
-// pill at the right = locked. Drag the pill or click the padlock / track to toggle the lock;
-// press and hold the pill without dragging for a momentary pedal.
+// Pedal control: a rounded-rectangle track (small corner radii, not a capsule) with a Sustain button and a
+// padlock. Button at the left = unlocked (neutral gray), at the right = locked (full accent color).
+// Drag the button or click the padlock / track to toggle the lock; press and hold the button without
+// dragging for a momentary pedal (only while unlocked). Sizes measured from the owner's Figma mockup.
 struct PedalSwitch: View {
     @ObservedObject var piano: PianoEngine
     @State private var dragX: CGFloat? = nil   // pill offset while dragging
     @State private var dragged = false
 
-    private let trackWidth: CGFloat = 104
-    private let trackHeight: CGFloat = 24
+    private let trackWidth: CGFloat = 100
+    private let trackHeight: CGFloat = 28
     private let inset: CGFloat = 2
-    private let pillWidth: CGFloat = 64
+    private let pillWidth: CGFloat = 70
+    private let trackRadius: CGFloat = 8
+    private var pillRadius: CGFloat { trackRadius - inset }   // concentric: 6
     private var travel: CGFloat { trackWidth - 2 * inset - pillWidth }
     private var locked: Bool { piano.pedal.locked }
     private let spring = Animation.spring(response: 0.3, dampingFraction: 0.8)
@@ -44,6 +54,9 @@ struct PedalSwitch: View {
         })
     }
 
+    // Full accent fill while locked, and while the pedal is physically held (momentary press).
+    private var accent: Bool { locked || piano.pedal.isHeld }
+
     private func setLock(_ on: Bool) {
         withAnimation(spring) { piano.setPedalLocked(on) }
     }
@@ -51,7 +64,7 @@ struct PedalSwitch: View {
     private var pillGesture: some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { v in
-                if !piano.pedal.mouse { piano.setPedalMouse(true) }
+                if !locked && !piano.pedal.mouse { piano.setPedalMouse(true) }
                 if abs(v.translation.width) > 3 { dragged = true }
                 if dragged {
                     let base = locked ? travel : 0
@@ -69,7 +82,7 @@ struct PedalSwitch: View {
     var body: some View {
         let offset = dragX ?? (locked ? travel : 0)
         ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: trackHeight / 2).fill(track)
+            RoundedRectangle(cornerRadius: trackRadius, style: .continuous).fill(track)
 
             // Padlock at the end the pill is not at: closed = what the right end does, open = left end.
             Image(systemName: "lock.fill")
@@ -83,10 +96,9 @@ struct PedalSwitch: View {
                 .offset(x: inset)
 
             ZStack {
-                RoundedRectangle(cornerRadius: (trackHeight - 2 * inset) / 2).fill(pill)
-                RoundedRectangle(cornerRadius: (trackHeight - 2 * inset) / 2)
-                    .fill(Color.accentColor.opacity(piano.pedal.isHeld ? 0.3 : 0))
-                Text("Sustain").font(.system(size: 12)).foregroundColor(.primary)
+                RoundedRectangle(cornerRadius: pillRadius, style: .continuous)
+                    .fill(accent ? Color.accentColor : pill)
+                Text("Sustain").font(.system(size: 13.5)).foregroundColor(accent ? .white : .primary)
             }
             .frame(width: pillWidth, height: trackHeight - 2 * inset)
             .offset(x: inset + offset)
@@ -100,7 +112,7 @@ struct PedalSwitch: View {
         .contentShape(Rectangle())
         .onTapGesture { setLock(!locked) }
         .animation(spring, value: locked)
-        .animation(.easeInOut(duration: 0.15), value: piano.pedal.isHeld)
+        .animation(.easeInOut(duration: 0.15), value: accent)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Pedal lock")
         .accessibilityValue(locked ? "locked" : "unlocked")
