@@ -25,18 +25,30 @@ enum TouchSupport {
         return TouchMetrics.pointsPerMM(screenMM: mm, screenPoints: screen.frame.size)
     }
 
-    // "Turn on Touch Mode?" as a sheet on the window. The answer is remembered; a dismissed sheet leaves the question open.
-    static func askToTurnOnTouchMode(settings: AppSettings, window: NSWindow?) {
-        guard settings.touchPrompt == 0, !settings.touchMode, let window = window, window.attachedSheet == nil else { return }
-        let alert = NSAlert()
-        alert.messageText = "Turn on Touch Mode?"
-        alert.informativeText = "Bigger keys sized for your fingers."
-        alert.addButton(withTitle: "Turn On")
-        alert.addButton(withTitle: "Not Now")
-        alert.beginSheetModal(for: window) { response in
-            let on = response == .alertFirstButtonReturn
-            settings.touchMode = on
-            settings.touchPrompt = on ? 1 : 2
+    // A finger touched the screen: Mouse Mode may ask / switch to Touch Mode (Settings: "When the other input is used").
+    static func touchWasUsed(settings: AppSettings, window: NSWindow?) {
+        switch ModeSwitch.action(policy: settings.modeSwitchPolicy, event: .touchUsed, touchMode: settings.touchMode,
+                                 touchPrompt: settings.touchPrompt, askedThisLaunch: false) {
+        case .none: return
+        case .switchNow:
+            settings.touchMode = true
+            settings.touchPrompt = 1
+        case .ask:
+            guard let window = window, window.attachedSheet == nil else { return }
+            let alert = NSAlert()
+            alert.messageText = "Turn on Touch Mode?"
+            alert.informativeText = "Bigger keys sized for your fingers."
+            alert.addButton(withTitle: "Turn On")
+            alert.addButton(withTitle: "Not Now")
+            alert.showsSuppressionButton = true
+            alert.suppressionButton?.title = "Don't ask again"
+            alert.beginSheetModal(for: window) { response in
+                let on = response == .alertFirstButtonReturn
+                settings.touchMode = on
+                settings.touchPrompt = on ? 1 : 2
+                let suppress = alert.suppressionButton?.state == .on
+                if let p = ModeSwitch.policyAfterAnswer(suppress: suppress, switched: on) { settings.modeSwitch = p.rawValue }
+            }
         }
     }
 }
@@ -60,19 +72,32 @@ extension TouchSupport {
 extension TouchSupport {
     private static var askedAboutMouseMode = false
 
-    // Touch Mode is on but the keyboard was just played with a mouse or trackpad: offer, once per launch, to go back.
-    static func askToSwitchToMouseMode(settings: AppSettings, window: NSWindow?) {
-        guard settings.touchMode, !askedAboutMouseMode, let window = window, window.attachedSheet == nil else { return }
-        askedAboutMouseMode = true
-        let alert = NSAlert()
-        alert.messageText = "Switch back to Mouse Mode?"
-        alert.informativeText = "Touch Mode shows bigger keys sized for fingers. Mouse Mode shows the full keyboard."
-        alert.addButton(withTitle: "Switch")
-        alert.addButton(withTitle: "Keep Touch Mode")
-        alert.beginSheetModal(for: window) { response in
-            if response == .alertFirstButtonReturn {
-                settings.touchMode = false
-                settings.touchPrompt = 2
+    // The keyboard was just played with a mouse or trackpad: Touch Mode may ask (once per launch) / switch back to Mouse Mode.
+    static func mouseWasUsed(settings: AppSettings, window: NSWindow?) {
+        switch ModeSwitch.action(policy: settings.modeSwitchPolicy, event: .mouseUsed, touchMode: settings.touchMode,
+                                 touchPrompt: settings.touchPrompt, askedThisLaunch: askedAboutMouseMode) {
+        case .none: return
+        case .switchNow:
+            settings.touchMode = false
+            settings.touchPrompt = 2
+        case .ask:
+            guard let window = window, window.attachedSheet == nil else { return }
+            askedAboutMouseMode = true
+            let alert = NSAlert()
+            alert.messageText = "Switch back to Mouse Mode?"
+            alert.informativeText = "Touch Mode shows bigger keys sized for fingers. Mouse Mode shows the full keyboard."
+            alert.addButton(withTitle: "Switch")
+            alert.addButton(withTitle: "Keep Touch Mode")
+            alert.showsSuppressionButton = true
+            alert.suppressionButton?.title = "Don't ask again"
+            alert.beginSheetModal(for: window) { response in
+                let switched = response == .alertFirstButtonReturn
+                if switched {
+                    settings.touchMode = false
+                    settings.touchPrompt = 2
+                }
+                let suppress = alert.suppressionButton?.state == .on
+                if let p = ModeSwitch.policyAfterAnswer(suppress: suppress, switched: switched) { settings.modeSwitch = p.rawValue }
             }
         }
     }
@@ -242,7 +267,6 @@ final class DirectTouchRecognizer: NSGestureRecognizer {
     private weak var host: TouchHostView?
     private var fingers: [Finger] = []
     private var nextID = 1
-    private var announced = false
     private var lastLocation = NSPoint.zero
     private var scrolling = false
     private var scrollMeanX: CGFloat = 0
@@ -272,8 +296,7 @@ final class DirectTouchRecognizer: NSGestureRecognizer {
     override func touchesBegan(with event: NSEvent) {
         guard let host = host else { return }
         let touches = directTouches(event, .began)
-        if !touches.isEmpty && !announced {
-            announced = true
+        if !touches.isEmpty && fingers.isEmpty {   // a new touch sequence (no finger down yet)
             host.onFirstDirectTouch(host.window)
         }
         for t in touches {

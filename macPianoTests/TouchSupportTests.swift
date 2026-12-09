@@ -138,11 +138,11 @@ final class TouchSupportTests: XCTestCase {
     // same octave label, base, displayed range and computer-key letters (chromatic and with a scale), and Z / X still work.
     @MainActor func testMouseModeAfterTouchModeRoundTrip() {
         let piano = PianoEngine()
-        let saved = (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.showKeyLabels)
-        defer { (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.showKeyLabels) = saved }
+        let saved = (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.keyLetters)
+        defer { (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.keyLetters) = saved }
         piano.settings.touchMode = false
         piano.settings.middleC = 3
-        piano.settings.showKeyLabels = true
+        piano.settings.keyLetters = KeyLetters.both.rawValue
         let savedOctave = piano.octaveShift
         defer { piano.octaveShift = savedOctave }
         // What the keyboard view shows in Mouse Mode: label, range, and the letter on every displayed note.

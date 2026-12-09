@@ -111,8 +111,13 @@ struct ContentView: View {
 
     private var controlsRow: some View {
         HStack(alignment: .center, spacing: 24) {
-            if piano.touchModeOn { scrollBox } else { octaveBox }
-            pedalBox
+            if piano.touchModeOn {
+                // Touch Mode: Scroll and Sustain switches sit 10 pt apart (same gap as the header buttons), not the row's 24 pt.
+                HStack(alignment: .center, spacing: 10) { scrollBox; pedalBox }
+            } else {
+                octaveBox
+                pedalBox
+            }
             VelocityBox(levels: piano.levels)
             VolumeBox(piano: piano, levels: piano.levels)
             BendControl(piano: piano, bend: piano.bend)

@@ -382,10 +382,6 @@ final class PianoEngine: ObservableObject {
 
     private func setupSettingsObservers() {
         settings.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
-        // Entering Touch Mode switches the computer-keyboard piano off: let go of anything still held from it.
-        settings.$touchMode.dropFirst().removeDuplicates().sink { [weak self] on in
-            if on { DispatchQueue.main.async { self?.releasePianoKeys() } }
-        }.store(in: &cancellables)
         settings.$a4.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.sendBendRange() } }.store(in: &cancellables)
         settings.$outputDeviceUID.dropFirst().sink { [weak self] uid in DispatchQueue.main.async { self?.applyOutputDevice(uid) } }.store(in: &cancellables)
         settings.$midiDisabled.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.connectMIDISources() } }.store(in: &cancellables)
@@ -650,7 +646,7 @@ final class PianoEngine: ObservableObject {
     }
 
     private func isActiveKey(_ code: UInt16) -> Bool {
-        return KeyInputPolicy.isActiveKey(code, touchMode: touchModeOn, sustainKey: settings.sustainKey)
+        return KeyInputPolicy.isActiveKey(code, sustainKey: settings.sustainKey)
     }
 
     private func keysSuspended() -> Bool {
@@ -712,11 +708,6 @@ final class PianoEngine: ObservableObject {
             guard let window = note.object as? NSWindow, window.title == "macPiano" else { return }
             self?.releaseComputerKeys()
         }
-    }
-
-    // Releases the held piano keys (notes, octave, velocity, bend) but not Space/Tab, which stay the pedal in Touch Mode.
-    func releasePianoKeys() {
-        for code in Array(downKeys) where code != KeyMap.sustain && code != KeyMap.sustainAlt { handleKeyUp(code) }
     }
 
     // Releases every note and key function started from the computer keyboard (notes, sustain key, bend keys).

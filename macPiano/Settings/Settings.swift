@@ -29,7 +29,7 @@ final class AppSettings: ObservableObject {
     @Published var a4 = 440.0 { didSet { d.set(a4, forKey: "s.a4") } }
 
     // Appearance
-    @Published var showKeyLabels = true { didSet { d.set(showKeyLabels, forKey: "s.showKeyLabels") } }
+    @Published var keyLetters = KeyLetters.both.rawValue { didSet { d.set(keyLetters, forKey: "s.keyLetters") } }   // KeyLetters: 0 off, 1 mouse only, 2 touch only, 3 both (replaces the old on/off s.showKeyLabels)
     @Published var middleC = 3 { didSet { d.set(middleC, forKey: "s.middleC") } }
     @Published var showChord = true { didSet { d.set(showChord, forKey: "s.showChord") } }
     @Published var major7Style = 0 { didSet { d.set(major7Style, forKey: "s.major7Style") } }
@@ -46,6 +46,8 @@ final class AppSettings: ObservableObject {
     @Published var touchMode = false { didSet { d.set(touchMode, forKey: "s.touchMode") } }
     @Published var touchKeySize = TouchKeySize.default.rawValue { didSet { d.set(touchKeySize, forKey: "s.touchKeySize") } }   // 0 small, 1 medium, 2 large
     @Published var touchScroll = true { didSet { d.set(touchScroll, forKey: "s.touchScroll") } }   // Touch Mode: scroll lock switch (on = one or two fingers scroll the keyboard)
+    @Published var modeSwitch = ModeSwitchPolicy.ask.rawValue { didSet { d.set(modeSwitch, forKey: "s.modeSwitch") } }   // ModeSwitchPolicy: 0 ask, 1 switch automatically, 2 don't switch
+    var modeSwitchPolicy: ModeSwitchPolicy { ModeSwitchPolicy(rawValue: modeSwitch) ?? .ask }
     @Published var touchPrompt = 0 { didSet { d.set(touchPrompt, forKey: "s.touchPrompt") } }
     @Published var scaleID = "" { didSet { d.set(scaleID, forKey: "s.scale") } }   // "" = Off
 
@@ -59,7 +61,13 @@ final class AppSettings: ObservableObject {
         if let v = u.object(forKey: "s.transpose") as? Int { transpose = v }
         if let v = u.object(forKey: "s.accidentals") as? Int { accidentals = v == 1 ? 1 : 0 }
         if let v = u.object(forKey: "s.a4") as? Double { a4 = v }
-        if u.object(forKey: "s.showKeyLabels") != nil { showKeyLabels = u.bool(forKey: "s.showKeyLabels") }
+        if let v = u.object(forKey: "s.keyLetters") as? Int, KeyLetters(rawValue: v) != nil {
+            keyLetters = v
+        } else {
+            keyLetters = KeyLetters.migrated(legacyShowLabels: u.object(forKey: "s.showKeyLabels") == nil ? nil : u.bool(forKey: "s.showKeyLabels")).rawValue
+            u.set(keyLetters, forKey: "s.keyLetters")
+        }
+        if let v = u.object(forKey: "s.modeSwitch") as? Int, ModeSwitchPolicy(rawValue: v) != nil { modeSwitch = v }
         if let v = u.object(forKey: "s.middleC") as? Int { middleC = v }
         if u.object(forKey: "s.showChord") != nil { showChord = u.bool(forKey: "s.showChord") }
         if let v = u.object(forKey: "s.major7Style") as? Int { major7Style = v }
@@ -181,13 +189,16 @@ struct SettingsView: View {
             }
             Section("Touch") {
                 Toggle("Touch Mode", isOn: Binding(get: { settings.touchMode }, set: { settings.touchMode = $0; settings.touchPrompt = $0 ? 1 : 2 }))
+                Picker("When the other input is used", selection: $settings.modeSwitch) {
+                    ForEach(ModeSwitchPolicy.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                }
                 Picker("Touch key size", selection: $settings.touchKeySize) {
                     ForEach(TouchKeySize.allCases, id: \.rawValue) { size in
                         Text(size.title + " (" + String(Int(size.whiteMM)) + " mm)").tag(size.rawValue)
                     }
                 }
                 Text(TouchSupport.isAvailable
-                     ? "Bigger keys sized for your fingers, so fewer keys fit. Each finger plays its own note; drag one or two fingers sideways (or scroll on the trackpad) to move along the keyboard, while the Scroll switch is on. The computer keyboard does not play in Touch Mode (Space still works as the sustain pedal)."
+                     ? "Bigger keys sized for your fingers, so fewer keys fit. Each finger plays its own note; drag one or two fingers sideways (or scroll on the trackpad) to move along the keyboard, while the Scroll switch is on. The computer keyboard keeps playing. \"When the other input is used\" covers a finger in Mouse Mode and the mouse in Touch Mode."
                      : "Bigger keys sized for fingers. No touch display is connected now (macOS 27, for example an iPad used as a Sidecar display); you can still use the mouse, and scroll sideways to move along the keyboard.")
                     .font(.caption)
                     .foregroundColor(.secondary)
@@ -242,7 +253,9 @@ struct SettingsView: View {
                 .pickerStyle(.segmented)
             }
             Section("Keyboard display") {
-                Toggle("Show computer-key letters on the keys", isOn: $settings.showKeyLabels)
+                Picker("Computer-key letters on the keys", selection: $settings.keyLetters) {
+                    ForEach(KeyLetters.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                }
                 Toggle("Show the chord you are playing", isOn: $settings.showChord)
                 Picker("Major 7th symbol", selection: $settings.major7Style) {
                     Text("Triangle: C" + ChordNamer.delta + "7").tag(0)

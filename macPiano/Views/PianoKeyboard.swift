@@ -88,7 +88,7 @@ struct PianoKeyboard: View {
         let allBlacks = scale != nil ? [] : (touchOn ? KeyStrip.blackNotes : allNotes.filter { PianoEngine.isBlack($0) })
         let active = notes.active
         let base = piano.baseNote
-        let showLetters = piano.settings.showKeyLabels
+        let showLetters = (KeyLetters(rawValue: piano.settings.keyLetters) ?? .both).shows(touchMode: touchOn)
         GeometryReader { geo in
             let l = layout(size: geo.size, strip: allWhites, allBlacks: allBlacks, touchOn: touchOn)
             let size = l.size
@@ -118,7 +118,7 @@ struct PianoKeyboard: View {
                         if phase == .up { piano.touchEnded(id); return }
                         if let h = hit(point, l) { piano.touchTo(id, note: h.note, depth: h.depth) } else { piano.touchTo(id, note: nil) }
                     },
-                    onFirstDirectTouch: { window in TouchSupport.askToTurnOnTouchMode(settings: piano.settings, window: window) },
+                    onFirstDirectTouch: { window in TouchSupport.touchWasUsed(settings: piano.settings, window: window) },
                     onScreen: { ppm in if piano.touchPointsPerMM != ppm { piano.touchPointsPerMM = ppm } },
                     scrollEnabled: touchOn && piano.settings.touchScroll,
                     touchModeOn: touchOn,
@@ -141,8 +141,8 @@ struct PianoKeyboard: View {
                     }
                     .onEnded { _ in
                         piano.mouseTo(nil)
-                        // Touch Mode with a mouse or trackpad: offer (once per launch) to go back to Mouse Mode.
-                        if touchOn { TouchSupport.askToSwitchToMouseMode(settings: piano.settings, window: NSApp.keyWindow) }
+                        // Mouse or trackpad used: in Touch Mode this may ask / switch back to Mouse Mode (Settings: "When the other input is used").
+                        TouchSupport.mouseWasUsed(settings: piano.settings, window: NSApp.keyWindow)
                     }
             )
         }
