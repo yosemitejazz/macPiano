@@ -45,6 +45,7 @@ final class AppSettings: ObservableObject {
     // Touch Mode (macOS 27 direct touch): physically sized keys. touchPrompt: 0 = never asked, 1 = turned on, 2 = "Not Now".
     @Published var touchMode = false { didSet { d.set(touchMode, forKey: "s.touchMode") } }
     @Published var touchKeySize = TouchKeySize.default.rawValue { didSet { d.set(touchKeySize, forKey: "s.touchKeySize") } }   // 0 small, 1 medium, 2 large
+    @Published var touchScroll = true { didSet { d.set(touchScroll, forKey: "s.touchScroll") } }   // Touch Mode: scroll lock switch (on = one or two fingers scroll the keyboard)
     @Published var touchPrompt = 0 { didSet { d.set(touchPrompt, forKey: "s.touchPrompt") } }
     @Published var scaleID = "" { didSet { d.set(scaleID, forKey: "s.scale") } }   // "" = Off
 
@@ -70,6 +71,7 @@ final class AppSettings: ObservableObject {
         if let v = u.string(forKey: "s.outputDeviceUID") { outputDeviceUID = v }
         if let v = u.array(forKey: "s.midiDisabled") as? [Int] { midiDisabled = v }
         if u.object(forKey: "s.touchMode") != nil { touchMode = u.bool(forKey: "s.touchMode") }
+        if u.object(forKey: "s.touchScroll") != nil { touchScroll = u.bool(forKey: "s.touchScroll") }
         if let v = u.object(forKey: "s.touchPrompt") as? Int { touchPrompt = v }
         if let v = u.object(forKey: "s.touchKeySize") as? Int, TouchKeySize(rawValue: v) != nil { touchKeySize = v }
         if let v = u.string(forKey: "s.scale"), Scale.find(v) != nil { scaleID = v }
@@ -185,7 +187,7 @@ struct SettingsView: View {
                     }
                 }
                 Text(TouchSupport.isAvailable
-                     ? "Bigger keys sized for your fingers, so fewer keys fit. Each finger plays its own note; drag two fingers sideways (or scroll on the trackpad) to move along the keyboard."
+                     ? "Bigger keys sized for your fingers, so fewer keys fit. Each finger plays its own note; drag one or two fingers sideways (or scroll on the trackpad) to move along the keyboard, while the Scroll switch is on. The computer keyboard does not play in Touch Mode (Space still works as the sustain pedal)."
                      : "Bigger keys sized for fingers. No touch display is connected now (macOS 27, for example an iPad used as a Sidecar display); you can still use the mouse, and scroll sideways to move along the keyboard.")
                     .font(.caption)
                     .foregroundColor(.secondary)

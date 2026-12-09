@@ -20,14 +20,24 @@ struct PedalState: Equatable {
     var isHeld: Bool { space || mouse || midi }
 }
 
-// Pedal control: a rounded-rectangle track (small corner radii, not a capsule) with a Sustain button and a
+// Reusable lock switch (the Sustain pedal switch and the Touch Mode Scroll switch share it): a rounded-rectangle track (small corner radii, not a capsule) with a Sustain button and a
 // padlock. Button at the left = unlocked (neutral gray), at the right = locked (full accent color).
 // Drag the button or click the padlock / track to toggle the lock; press and hold the button without
 // dragging for a momentary pedal (only while unlocked). Sizes measured from the owner's Figma mockup.
-struct PedalSwitch: View {
-    @ObservedObject var piano: PianoEngine
+struct LockSwitch: View {
+    var title: String                 // text on the button ('Sustain', 'Scroll')
+    var buttonLabel: String           // VoiceOver label of the button
+    var lockLabel: String             // VoiceOver label of the track
+    var onWord = "locked"             // VoiceOver value words
+    var offWord = "unlocked"
+    var locked: Bool                  // switch position (button at the right = true)
+    var held: Bool = false            // momentarily down by another source (Space, MIDI): accent look without being locked
+    var onSetLocked: (Bool) -> Void
+    var onHold: ((Bool) -> Void)? = nil   // press-and-hold without dragging (momentary); nil = not supported
+
     @State private var dragX: CGFloat? = nil   // pill offset while dragging
     @State private var dragged = false
+    @State private var holding = false
     @Environment(\.controlActiveState) private var activeState
 
     private let trackWidth: CGFloat = 100
@@ -37,7 +47,6 @@ struct PedalSwitch: View {
     private let trackRadius: CGFloat = 8
     private var pillRadius: CGFloat { trackRadius - inset }   // concentric: 6
     private var travel: CGFloat { trackWidth - 2 * inset - pillWidth }
-    private var locked: Bool { piano.pedal.locked }
     private let spring = Animation.spring(response: 0.3, dampingFraction: 0.8)
 
     private var track: Color {
@@ -56,7 +65,7 @@ struct PedalSwitch: View {
     }
 
     // Full accent fill while locked, and while the pedal is physically held (momentary press).
-    private var accent: Bool { locked || piano.pedal.isHeld }
+    private var accent: Bool { locked || held }
     // An inactive window shows the accent fill as the system's unemphasized gray, like native accent controls.
     private var inactive: Bool { activeState == .inactive }
     private var accentFill: Color {
@@ -64,13 +73,13 @@ struct PedalSwitch: View {
     }
 
     private func setLock(_ on: Bool) {
-        withAnimation(spring) { piano.setPedalLocked(on) }
+        withAnimation(spring) { onSetLocked(on) }
     }
 
     private var pillGesture: some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { v in
-                if !locked && !piano.pedal.mouse { piano.setPedalMouse(true) }
+                if !locked && !holding { holding = true; onHold?(true) }
                 if abs(v.translation.width) > 3 { dragged = true }
                 if dragged {
                     let base = locked ? travel : 0
@@ -78,7 +87,8 @@ struct PedalSwitch: View {
                 }
             }
             .onEnded { _ in
-                piano.setPedalMouse(false)
+                holding = false
+                onHold?(false)
                 if dragged, let x = dragX { setLock(x > travel / 2) }
                 withAnimation(spring) { dragX = nil }
                 dragged = false
@@ -105,12 +115,12 @@ struct PedalSwitch: View {
             ZStack {
                 RoundedRectangle(cornerRadius: pillRadius, style: .continuous)
                     .fill(accent ? accentFill : pill)
-                Text("Sustain").font(.system(size: 13.5)).foregroundColor(accent && !inactive ? .white : .primary)
+                Text(title).font(.system(size: 13.5)).foregroundColor(accent && !inactive ? .white : .primary)
             }
             .frame(width: pillWidth, height: trackHeight - 2 * inset)
             .offset(x: inset + offset)
             .gesture(pillGesture)
-            .accessibilityLabel("Sustain pedal")
+            .accessibilityLabel(buttonLabel)
             .accessibilityAddTraits(.isButton)
         }
         .font(.system(size: 11))
@@ -122,8 +132,32 @@ struct PedalSwitch: View {
         .animation(.easeInOut(duration: 0.15), value: accent)
         .animation(.easeInOut(duration: 0.2), value: inactive)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Pedal lock")
-        .accessibilityValue(locked ? "locked" : "unlocked")
+        .accessibilityLabel(lockLabel)
+        .accessibilityValue(locked ? onWord : offWord)
         .accessibilityAction(named: "Toggle lock") { setLock(!locked) }
+    }
+}
+
+// The Sustain pedal switch (Space / Tab, mouse hold, MIDI CC64 all feed PedalState).
+struct PedalSwitch: View {
+    @ObservedObject var piano: PianoEngine
+
+    var body: some View {
+        LockSwitch(title: "Sustain", buttonLabel: "Sustain pedal", lockLabel: "Pedal lock",
+                   locked: piano.pedal.locked, held: piano.pedal.isHeld,
+                   onSetLocked: { piano.setPedalLocked($0) },
+                   onHold: { piano.setPedalMouse($0) })
+    }
+}
+
+// Touch Mode only: the Scroll switch, same design as the pedal switch. On (button right, full accent) = one or two
+// fingers scroll the keyboard sideways; off = no scrolling. Saved in AppSettings.touchScroll.
+struct ScrollSwitch: View {
+    @ObservedObject var settings: AppSettings
+
+    var body: some View {
+        LockSwitch(title: "Scroll", buttonLabel: "Scroll", lockLabel: "Scroll lock", onWord: "on", offWord: "off",
+                   locked: settings.touchScroll,
+                   onSetLocked: { settings.touchScroll = $0 })
     }
 }

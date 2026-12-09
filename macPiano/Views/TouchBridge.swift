@@ -89,7 +89,8 @@ struct TouchBridge: NSViewRepresentable {
     var onFirstDirectTouch: (NSWindow?) -> Void
     var onScreen: (CGFloat?) -> Void
     // Sideways scrolling in Touch Mode: dx in points, positive = the content follows the fingers to the right.
-    var scrollEnabled: Bool
+    var scrollEnabled: Bool   // Touch Mode on AND the Scroll switch on
+    var touchModeOn: Bool     // Touch Mode on (system gestures off while it is)
     var onScroll: (ScrollPhase, CGFloat) -> Void
 
     func makeNSView(context: Context) -> TouchHostView { TouchHostView() }
@@ -99,6 +100,7 @@ struct TouchBridge: NSViewRepresentable {
         view.onFirstDirectTouch = onFirstDirectTouch
         view.onScreen = onScreen
         view.scrollEnabled = scrollEnabled
+        view.touchModeOn = touchModeOn
         view.onScroll = onScroll
         view.applySystemGestures()
         view.reportScreen()
@@ -111,7 +113,8 @@ final class TouchHostView: NSView {
     var onTouch: (TouchPhase, Int, CGPoint) -> Void = { _, _, _ in }
     var onFirstDirectTouch: (NSWindow?) -> Void = { _ in }
     var onScreen: (CGFloat?) -> Void = { _ in }
-    var scrollEnabled = false   // Touch Mode on
+    var scrollEnabled = false   // Touch Mode on and the Scroll switch on
+    var touchModeOn = false
     private weak var gestureWindow: NSWindow?
     var onScroll: (ScrollPhase, CGFloat) -> Void = { _, _ in }
     private var scrollMonitor: Any?
@@ -190,7 +193,7 @@ final class TouchHostView: NSView {
 
     // System touch gestures are off for the window only while Touch Mode is on.
     func applySystemGestures() {
-        if let w = window, scrollEnabled {
+        if let w = window, touchModeOn {
             if TouchSupport.setDirectTouchSystemGesturesDisabled(true, on: w) { gestureWindow = w }
         } else if let w = gestureWindow {
             TouchSupport.setDirectTouchSystemGesturesDisabled(false, on: w)
@@ -222,9 +225,9 @@ final class TouchHostView: NSView {
 
 // One recognizer for all fingers. It watches the whole window (so the first touch anywhere can offer Touch Mode)
 // but only follows touches that begin inside the keyboard. Each finger gets a small integer id.
-// A finger plays notes (and glides across keys) until it is part of a two-finger sideways drag: then both
-// notes are released and the pair scrolls the keyboard (Touch Mode only); a finger still down after the pair
-// breaks up does nothing until it lifts.
+// A finger plays notes (and glides across keys) until the Scroll switch is on and it moves sideways (alone, or as
+// a pair; see TouchScrollRule): then its note is released and it scrolls the keyboard; a finger still down after
+// a pair breaks up does nothing until it lifts. With the Scroll switch off nothing ever scrolls.
 @available(macOS 27, *)
 final class DirectTouchRecognizer: NSGestureRecognizer {
     private enum Mode { case note, scroll, ignored }
@@ -310,10 +313,10 @@ final class DirectTouchRecognizer: NSGestureRecognizer {
             return
         }
         let notes = fingers.indices.filter { fingers[$0].mode == .note }
-        guard notes.count == 2, fingers.count == 2 else { return }
+        guard notes.count == fingers.count, notes.count == 1 || notes.count == 2 else { return }
         let moves = notes.map { CGSize(width: fingers[$0].last.x - fingers[$0].start.x, height: fingers[$0].last.y - fingers[$0].start.y) }
-        guard TwoFingerScroll.shouldBegin(moves: moves) else { return }
-        // Becomes a scroll: stop the two notes and follow the pair from here.
+        guard TouchScrollRule.shouldBegin(moves: moves, scrollOn: host.scrollEnabled) else { return }
+        // Becomes a scroll: stop the note(s) (no glissando) and follow the finger(s) from here.
         for i in notes {
             host.onTouch(.up, fingers[i].id, fingers[i].last)
             fingers[i].mode = .scroll

@@ -202,6 +202,31 @@ final class TouchSupportTests: XCTestCase {
         XCTAssertFalse(TwoFingerScroll.shouldBegin(moves: [CGSize(width: 20, height: 0), CGSize(width: 20, height: 0), CGSize(width: 20, height: 0)]))
     }
 
+    // MARK: scroll switch + one-finger scroll rule
+
+    func testScrollOffNeverScrolls() {
+        XCTAssertFalse(TouchScrollRule.shouldBegin(moves: [CGSize(width: 80, height: 0)], scrollOn: false))
+        XCTAssertFalse(TouchScrollRule.shouldBegin(moves: [CGSize(width: 20, height: 3), CGSize(width: 18, height: -4)], scrollOn: false))
+    }
+
+    func testOneFingerSidewaysScrollsWhenOn() {
+        XCTAssertTrue(TouchScrollRule.shouldBegin(moves: [CGSize(width: 14, height: 2)], scrollOn: true))
+        XCTAssertTrue(TouchScrollRule.shouldBegin(moves: [CGSize(width: -40, height: 5)], scrollOn: true))
+    }
+
+    func testTapHoldAndSmallWiggleStillPlay() {
+        XCTAssertFalse(TouchScrollRule.shouldBegin(moves: [CGSize(width: 0, height: 0)], scrollOn: true))      // tap / hold
+        XCTAssertFalse(TouchScrollRule.shouldBegin(moves: [CGSize(width: 6, height: 3)], scrollOn: true))      // wiggle under the threshold
+        XCTAssertFalse(TouchScrollRule.shouldBegin(moves: [CGSize(width: 20, height: 30)], scrollOn: true))    // mostly vertical: glides
+    }
+
+    func testTwoFingerRuleUnchangedAndThreeNeverScroll() {
+        XCTAssertTrue(TouchScrollRule.shouldBegin(moves: [CGSize(width: 20, height: 3), CGSize(width: 18, height: -4)], scrollOn: true))
+        XCTAssertFalse(TouchScrollRule.shouldBegin(moves: [CGSize(width: 20, height: 0), CGSize(width: -20, height: 0)], scrollOn: true))
+        XCTAssertFalse(TouchScrollRule.shouldBegin(moves: [CGSize(width: 30, height: 0), CGSize(width: 30, height: 0), CGSize(width: 30, height: 0)], scrollOn: true))
+        XCTAssertFalse(TouchScrollRule.shouldBegin(moves: [], scrollOn: true))
+    }
+
     func testVisibleBlacksNeedBothNeighbours() {
         // C D E F G A B C  -> whites 60,62,64,65,67,69,71,72
         let whites = [60, 62, 64, 65, 67, 69, 71, 72]

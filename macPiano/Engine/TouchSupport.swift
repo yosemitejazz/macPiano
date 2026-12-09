@@ -153,6 +153,26 @@ enum TwoFingerScroll {
     }
 }
 
+// Decides when a touch (or two) stops playing notes and scrolls the keyboard instead (Touch Mode).
+// Scroll switch off: never. On: exactly one finger down that moved far enough sideways, or exactly two that both did
+// (TwoFingerScroll). A finger that only taps or rests never moves, so it keeps playing its note.
+enum TouchScrollRule {
+    static let oneFingerThreshold: CGFloat = 12
+    // `moves` = how far each finger has travelled since it touched down.
+    static func shouldBegin(moves: [CGSize], scrollOn: Bool) -> Bool {
+        guard scrollOn else { return false }
+        switch moves.count {
+        case 1:
+            let m = moves[0]
+            return abs(m.width) >= oneFingerThreshold && abs(m.width) > 1.5 * abs(m.height)
+        case 2:
+            return TwoFingerScroll.shouldBegin(moves: moves)
+        default:
+            return false
+        }
+    }
+}
+
 // MARK: Several fingers, one note each
 
 // Bookkeeping for direct touches: every touch (by id) holds at most one note and slides from key to key.

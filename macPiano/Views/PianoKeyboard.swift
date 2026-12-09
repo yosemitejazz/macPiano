@@ -120,7 +120,8 @@ struct PianoKeyboard: View {
                     },
                     onFirstDirectTouch: { window in TouchSupport.askToTurnOnTouchMode(settings: piano.settings, window: window) },
                     onScreen: { ppm in if piano.touchPointsPerMM != ppm { piano.touchPointsPerMM = ppm } },
-                    scrollEnabled: touchOn,
+                    scrollEnabled: touchOn && piano.settings.touchScroll,
+                    touchModeOn: touchOn,
                     onScroll: { phase, dx in
                         switch phase {
                         case .changed: scroll.state.pan(byKeys: -dx / l.whiteW)

@@ -94,6 +94,14 @@ struct ContentView: View {
         }
     }
 
+    // Touch Mode only: replaces the octave control in the same spot.
+    private var scrollBox: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Keyboard").font(.caption).foregroundColor(.secondary)
+            ScrollSwitch(settings: piano.settings)
+        }
+    }
+
     private var pedalBox: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Pedal (Space)").font(.caption).foregroundColor(.secondary)
@@ -103,7 +111,7 @@ struct ContentView: View {
 
     private var controlsRow: some View {
         HStack(alignment: .center, spacing: 24) {
-            octaveBox
+            if piano.touchModeOn { scrollBox } else { octaveBox }
             pedalBox
             VelocityBox(levels: piano.levels)
             VolumeBox(piano: piano, levels: piano.levels)
