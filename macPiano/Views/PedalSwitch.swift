@@ -30,6 +30,7 @@ struct PedalSwitch: View {
     @State private var dragged = false
     @State private var pressed = false         // pointer is down on the Sustain button (size: grows, springs back)
     @Environment(\.controlActiveState) private var activeState
+    @Environment(\.colorScheme) private var scheme
 
     private let trackWidth: CGFloat = 100
     private let trackHeight: CGFloat = 28
@@ -139,6 +140,7 @@ struct PedalSwitch: View {
         // (a straight blend leaves a dark gray-green in dark mode).
         let wash = min(1, amount / 0.6)
         ZStack {
+            contactShadow
             fill(shape)
                 .opacity(pressed ? 0 : 1)
                 .animation(pressed ? .easeIn(duration: 0.1).delay(0.07) : .easeOut(duration: 0.08), value: pressed)
@@ -156,6 +158,7 @@ struct PedalSwitch: View {
         // size and left a smaller flat button inside it for a few frames. A scale transform moves both together.
         .scaleEffect(x: pressed ? (pillWidth + lensGrowWidth) / pillWidth : 1,
                      y: pressed ? (pillHeight + lensGrowHeight) / pillHeight : 1)
+        .background(liftShadow)   // outside the grow transform: its own numbers, same spring
         .overlay(
             Text("Sustain")
                 .font(.system(size: 13.5))
@@ -166,6 +169,33 @@ struct PedalSwitch: View {
         .accessibilityLabel("Sustain pedal")
         .accessibilityAddTraits(.isButton)
     }
+
+    // Drop shadow, matched to the native slider thumb (Round 43; measured on the Velocity slider with CGEvent presses +
+    // screencapture at 2x, light and dark). Two black layers, both driven only by `pressed` in the button's own spring:
+    // (1) a contact shadow of the button shape, always on and inside the grow transform, so it follows the button and
+    //     its lens exactly (native at rest: ~7% darker right under the thumb, ~4% above, gone within ~8 pt);
+    // (2) a lifted blob that fades in only while pressed, ~5 pt under the lens (native: peak 6% in light, 19% in dark,
+    //     about 20 pt wide for a 26 pt thumb, gone ~13 pt below the lens). Nothing is clipped: no parent clips the track.
+    private var contactShadow: some View {
+        RoundedRectangle(cornerRadius: pillRadius, style: .continuous)
+            .fill(Color.black.opacity(scheme == .dark ? Self.contactDark : Self.contactLight))
+            .blur(radius: Self.contactBlur)
+            .offset(y: Self.contactY)
+            .allowsHitTesting(false)
+    }
+    private var liftShadow: some View {
+        RoundedRectangle(cornerRadius: 4, style: .continuous)
+            .fill(Color.black.opacity(pressed ? (scheme == .dark ? Self.liftDark : Self.liftLight) : 0))
+            .frame(width: Self.liftWidth, height: Self.liftHeight)
+            .blur(radius: Self.liftBlur)
+            .offset(y: pressed ? Self.liftY : Self.liftRestY)
+            .allowsHitTesting(false)
+    }
+    private static let contactLight = 0.10, contactDark = 0.14
+    private static let contactBlur: CGFloat = 2.5, contactY: CGFloat = 1
+    private static let liftLight = 0.06, liftDark = 0.20
+    private static let liftBlur: CGFloat = 3, liftY: CGFloat = 20, liftRestY: CGFloat = 8
+    private static let liftWidth: CGFloat = 60, liftHeight: CGFloat = 8
 
     // Label goes from primary to white between 35% and 85% of the way to locked, so it stays readable on the pale
     // see-through mid-drag lens and is white on the full accent.
