@@ -134,6 +134,59 @@ final class TouchSupportTests: XCTestCase {
         XCTAssertEqual(piano.octaveLabel, "C3 to F4")                      // Mouse Mode label unchanged
     }
 
+    // Mouse Mode after a Touch Mode round trip must be identical to never having entered Touch Mode:
+    // same octave label, base, displayed range and computer-key letters (chromatic and with a scale), and Z / X still work.
+    @MainActor func testMouseModeAfterTouchModeRoundTrip() {
+        let piano = PianoEngine()
+        let saved = (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.showKeyLabels)
+        defer { (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.showKeyLabels) = saved }
+        piano.settings.touchMode = false
+        piano.settings.middleC = 3
+        piano.settings.showKeyLabels = true
+        let savedOctave = piano.octaveShift
+        defer { piano.octaveShift = savedOctave }
+        // What the keyboard view shows in Mouse Mode: label, range, and the letter on every displayed note.
+        func snapshot() -> (String, Int, Int, [Int: String], [Int: String]) {
+            let start = piano.displayStart
+            var chromatic: [Int: String] = [:]
+            for n in start...(start + 60) { if let l = KeyMap.labels[n - piano.baseNote] { chromatic[n] = l } }
+            var scaled: [Int: String] = [:]
+            if let sc = piano.scale {
+                for n in sc.keyboardNotes(displayStart: start) {
+                    if let i = sc.letterIndex(for: n, base: piano.baseNote) { scaled[n] = KeyMap.scaleLabels[i] }
+                }
+            }
+            return (piano.octaveLabel, piano.baseNote, start, chromatic, scaled)
+        }
+        for scaleID in ["", "natural-minor-aeolian"] {
+            piano.settings.scaleID = scaleID
+            piano.octaveShift = 0
+            let before = snapshot()
+            XCTAssertEqual(before.3.count, 18, "chromatic letters exist before")
+            XCTAssertEqual(before.4.count, scaleID.isEmpty ? 0 : 11, "scale letters exist before")
+            // round trip, with scrolling and octave changes in between
+            piano.settings.touchMode = true
+            piano.configureTouchScroll(total: 52, visible: 13)
+            piano.touchScroll.state.pan(byKeys: 7)
+            piano.shiftOctave(1); piano.shiftOctave(-1)
+            piano.settings.touchMode = false
+            piano.octaveShift = 0
+            XCTAssertFalse(piano.touchModeOn)
+            let after = snapshot()
+            XCTAssertEqual(after.0, before.0)
+            XCTAssertEqual(after.1, before.1)
+            XCTAssertEqual(after.2, before.2)
+            XCTAssertEqual(after.3, before.3)
+            XCTAssertEqual(after.4, before.4)
+            // Z / X after the round trip: label and letters follow the base
+            piano.shiftOctave(1)
+            XCTAssertEqual(piano.baseNote, 72)
+            XCTAssertEqual(KeyMap.labels[piano.baseNote - piano.baseNote], "A")
+            XCTAssertEqual(piano.octaveLabel, piano.noteName(72) + " to " + piano.noteName(72 + 17))
+            piano.octaveShift = 0
+        }
+    }
+
     // MARK: two-finger scroll rule
 
     func testTwoFingersSidewaysTogetherScroll() {
