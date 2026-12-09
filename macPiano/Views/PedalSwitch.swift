@@ -103,6 +103,10 @@ struct PedalSwitch: View {
     // otherwise 1 when the pedal is engaged (locked, or held), 0 when not.
     private var fillAmount: CGFloat {
         if let x = dragX { return travel > 0 ? min(1, max(0, x / travel)) : 0 }
+        // Pointer down: the colour starts from where the button IS (locked = accent, unlocked = gray) and only moves
+        // with the drag. The momentary "pedal is down" state must not paint the accent here, or a press on the gray
+        // button would jump to full green and then drop back as soon as it moves.
+        if pressed { return locked ? 1 : 0 }
         return accent ? 1 : 0
     }
 
@@ -117,37 +121,57 @@ struct PedalSwitch: View {
     // The moving Sustain button: ONE button at any moment.
     // At rest: a flat opaque fill (gray, or the full accent when the pedal is engaged), the v1 look, and no glass
     // anywhere in the view tree (glassEffect draws its rim even when faded, so it is removed, not hidden).
-    // Pressed (macOS 26+): the same shape grows (+10 x +6 pt) and the flat fill is replaced by ONE clear Liquid Glass
-    // lens filling the whole shape, tinted with the fill colour (gray <-> accent by drag position). No inner rect, no
-    // second edge. On release the lens fades out (0.17 s, then it is removed) while the flat fill fades back in.
-    // The label colour follows the same fill amount in every state. Single source of truth: `pressed`.
-    // The outer 70x24 frame (hit area) never changes size.
+    // Pressed (macOS 26+): the same shape grows (+10 x +6 pt) and the flat fill gives way to ONE clear Liquid Glass
+    // lens filling the whole shape. No inner rect, no second edge.
+    // Lens colour (Round 42): a gray glass tint that fades out as the drag goes toward "locked", plus a translucent
+    // accent wash that fades in (accent opacity 0 -> 0.85, both completed at 60% of the drag). Both follow the same `amount`, so the colour is continuous
+    // from wherever the button starts and mid-drag is a lighter see-through green, never gray-green mud.
+    // The flat fill and the lens never fade at the same time: on press the lens comes in first and the flat fill
+    // leaves after it (delayed), on release the flat fill comes back first and the lens leaves after it, so the
+    // button is never half transparent (that was the "blink" on quick clicks).
+    // The label colour follows the fill amount; an inactive window uses the unemphasized gray and primary text.
+    // The outer 70x24 frame (hit area) never changes size. Single source of truth: `pressed`.
     @ViewBuilder private var pillView: some View {
         let amount = fillAmount
-        let labelColor: Color = inactive ? .primary : Color.primary.mix(with: .white, by: amount)
-        let w = pillWidth + (pressed ? lensGrowWidth : 0)
-        let h = pillHeight + (pressed ? lensGrowHeight : 0)
-        let shape = RoundedRectangle(cornerRadius: pressed ? pillRadius + 2 : pillRadius, style: .continuous)
+        let labelColor: Color = inactive ? .primary : Color.primary.mix(with: .white, by: labelWhite(amount))
+        let shape = RoundedRectangle(cornerRadius: pillRadius, style: .continuous)
+        // The gray -> green change is finished at 60% of the way, so the middle of the drag is already a clean green
+        // (a straight blend leaves a dark gray-green in dark mode).
+        let wash = min(1, amount / 0.6)
         ZStack {
             fill(shape)
-                .frame(width: w, height: h)
                 .opacity(pressed ? 0 : 1)
-                .animation(.easeInOut(duration: 0.17), value: pressed)
+                .animation(pressed ? .easeIn(duration: 0.1).delay(0.07) : .easeOut(duration: 0.08), value: pressed)
             if #available(macOS 26, *), pressed {
                 Color.clear
-                    .frame(width: w, height: h)
-                    .glassEffect(.clear.tint(pill.mix(with: accentFill, by: amount).opacity(0.75)).interactive(), in: shape)
-                    .transition(.opacity.animation(.easeInOut(duration: 0.17)))
+                    .glassEffect(.clear.tint(pill.opacity(0.75 * (1 - wash))).interactive(), in: shape)
+                    .overlay(shape.fill(accentFill.opacity(0.85 * pow(wash, 0.8))).allowsHitTesting(false))
+                    .transition(.asymmetric(
+                        insertion: .opacity.animation(.easeOut(duration: 0.1)),
+                        removal: .opacity.animation(.easeIn(duration: 0.1).delay(0.07))))
             }
+        }
+        .frame(width: pillWidth, height: pillHeight)
+        // Grow as ONE unit (fill + lens): the glass layer does not follow an animated frame, it jumps to the final
+        // size and left a smaller flat button inside it for a few frames. A scale transform moves both together.
+        .scaleEffect(x: pressed ? (pillWidth + lensGrowWidth) / pillWidth : 1,
+                     y: pressed ? (pillHeight + lensGrowHeight) / pillHeight : 1)
+        .overlay(
             Text("Sustain")
                 .font(.system(size: 13.5))
                 .foregroundColor(labelColor)
-                .allowsHitTesting(false)
-        }
-        .frame(width: pillWidth, height: pillHeight)
+                .allowsHitTesting(false))
+        .animation(.easeInOut(duration: 0.2), value: inactive)   // window activates on the click: fade, never jump
         .contentShape(Rectangle())
         .accessibilityLabel("Sustain pedal")
         .accessibilityAddTraits(.isButton)
+    }
+
+    // Label goes from primary to white between 35% and 85% of the way to locked, so it stays readable on the pale
+    // see-through mid-drag lens and is white on the full accent.
+    private func labelWhite(_ a: CGFloat) -> CGFloat {
+        let t = min(1, max(0, (a - 0.35) / 0.5))
+        return t * t * (3 - 2 * t)
     }
 
     var body: some View {
