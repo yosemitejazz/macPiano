@@ -194,3 +194,7 @@ Layout:
   - Buttons are NOT enlarged or restyled for touch (Apple's macOS 27 guidance: touch targets are 36 pt and framework controls keep their visual size). Do not add visual enlargement.
 - Logo colour untouched (pending owner decision).
 - Tests: 53 pass (TouchSupportTests: mm->pt, fallback, key count, black visibility, independent touches, two fingers one key, slide, clear, pointer single-note, three-finger chord).
+
+## Round 38 change-log
+- Standing instruction (owner decision): the macPiano logo uses the secondary label gray, the same style as the 'Transpose' / 'Key' placeholder in the key stepper (`.foregroundColor(.secondary)` in Views/LogoView.swift; was `.primary`), light and dark. Do not change it back without asking.
+- Measured (screencapture -l at 2x, most extreme pixel in the region): light logo, 'Transpose' placeholder and the 'Octave' caption all #929292; dark (app appearance forced to Dark) all [170,171,170] = #AAABAA. Identical in each mode. Tests pass. Build 101.

@@ -15,7 +15,7 @@ struct LogoView: View {
                 .renderingMode(.template)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .foregroundColor(.primary)
+                .foregroundColor(.secondary)
                 .frame(width: 24 * img.size.width / max(img.size.height, 1), height: 24)
                 .fixedSize()
                 .layoutPriority(1)
