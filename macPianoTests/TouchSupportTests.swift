@@ -18,19 +18,40 @@ final class TouchSupportTests: XCTestCase {
     }
 
     func testKeySizes() {
-        let s = TouchMetrics.keySizes(pointsPerMM: 5.0)
-        XCTAssertEqual(s.white, 117.5, accuracy: 0.001)   // 23.5 mm
-        XCTAssertEqual(s.black, 65, accuracy: 0.001)      // 13 mm, inside 10...14
-        XCTAssertFalse(s.usedFallback)
-        XCTAssertTrue(TouchMetrics.blackKeyRangeMM.contains(TouchMetrics.blackKeyMM))
+        let medium = TouchMetrics.keySizes(pointsPerMM: 5.0)                // default = Medium, 15 mm
+        XCTAssertEqual(medium.white, 75, accuracy: 0.001)
+        XCTAssertEqual(medium.black, 75 * 0.58, accuracy: 0.001)
+        XCTAssertFalse(medium.usedFallback)
+        XCTAssertEqual(TouchMetrics.keySizes(pointsPerMM: 5.0, size: .small).white, 60, accuracy: 0.001)   // 12 mm
+        XCTAssertEqual(TouchMetrics.keySizes(pointsPerMM: 5.0, size: .large).white, 90, accuracy: 0.001)   // 18 mm
+        XCTAssertEqual(TouchKeySize.default, .medium)
+    }
+
+    func testThisMacBookAirMediumKeys() throws {
+        // 1680 x 1050 pt, 286.4 x 179.0 mm -> 5.866 pt/mm; Medium white key 88 pt, black 51 pt
+        let ppm = try XCTUnwrap(TouchMetrics.pointsPerMM(screenMM: CGSize(width: 286.4, height: 179.0), screenPoints: CGSize(width: 1680, height: 1050)))
+        let s = TouchMetrics.keySizes(pointsPerMM: ppm)
+        XCTAssertEqual(s.white, 88, accuracy: 0.5)
+        XCTAssertEqual(s.black, 51, accuracy: 0.5)
+        // 1164 pt keyboard: 13 whole keys, stretched to 89.5 pt
+        let fit = TouchMetrics.fit(width: 1164, wanted: s, total: 52)
+        XCTAssertEqual(fit.count, 13)
+        XCTAssertEqual(fit.whiteW * CGFloat(fit.count), 1164, accuracy: 0.001)   // fills the width exactly
+        XCTAssertGreaterThanOrEqual(fit.whiteW, s.white)                          // stretched, never shrunk
     }
 
     func testFallbackSizes() {
         let s = TouchMetrics.keySizes(pointsPerMM: nil)
         XCTAssertTrue(s.usedFallback)
-        XCTAssertEqual(s.white, 66.6, accuracy: 0.1)
-        XCTAssertGreaterThanOrEqual(s.black, 36)          // never below the 36 pt touch target
-        XCTAssertGreaterThan(s.white, 36)
+        XCTAssertEqual(s.white, 15 * 72 / 25.4, accuracy: 0.1)
+        XCTAssertEqual(s.black, s.white * 0.58, accuracy: 0.001)
+    }
+
+    func testFitNeverMoreThanTheStripAndAtLeastOne() {
+        let s = TouchMetrics.KeySizes(white: 90, black: 52, usedFallback: false)
+        XCTAssertEqual(TouchMetrics.fit(width: 10_000, wanted: s, total: 8).count, 8)
+        XCTAssertEqual(TouchMetrics.fit(width: 40, wanted: s, total: 8).count, 1)
+        XCTAssertEqual(TouchMetrics.fit(width: 40, wanted: s, total: 8).whiteW, 40, accuracy: 0.001)
     }
 
     // MARK: how many keys fit
@@ -40,6 +61,92 @@ final class TouchSupportTests: XCTestCase {
         XCTAssertEqual(TouchMetrics.whiteKeyCount(fitting: 130.7, whiteWidth: 130.7), 1)
         XCTAssertEqual(TouchMetrics.whiteKeyCount(fitting: 50, whiteWidth: 130.7), 1)     // at least one
         XCTAssertEqual(TouchMetrics.whiteKeyCount(fitting: 0, whiteWidth: 100), 1)
+    }
+
+    // MARK: the key strip and scrolling
+
+    func testChromaticStripIsThe88Keys() {
+        let strip = KeyStrip.notes(scale: nil)
+        XCTAssertEqual(strip.first, 21)                                   // A0
+        XCTAssertEqual(strip.last, 108)                                   // C8
+        XCTAssertEqual(strip.count, 52)                                   // 52 white keys
+        XCTAssertEqual(strip.count + KeyStrip.blackNotes.count, 88)       // 88 keys in all
+    }
+
+    func testScaleStripStartsAtAC() throws {
+        let scale = try XCTUnwrap(Scale.find("major-ionian") ?? Scale.all.first)
+        let strip = KeyStrip.notes(scale: scale)
+        XCTAssertEqual(strip.first, 24)
+        XCTAssertTrue(strip.allSatisfy { $0 <= 108 })
+        XCTAssertEqual(strip, strip.sorted())
+    }
+
+    func testScrollClampsAndSnaps() {
+        var s = KeyScroll()
+        s.configure(total: 52, visible: 13)
+        XCTAssertEqual(s.maxOffset, 39)
+        s.pan(byKeys: -5)
+        XCTAssertEqual(s.offset, 0)                      // not past the left end
+        s.pan(byKeys: 2.4)
+        XCTAssertEqual(s.offset, 2.4, accuracy: 0.0001)
+        s.snap()
+        XCTAssertEqual(s.offset, 2)                      // whole key on release
+        s.pan(byKeys: 1.6); s.snap()
+        XCTAssertEqual(s.offset, 4)
+        s.pan(byKeys: 100)
+        XCTAssertEqual(s.offset, 39)                     // not past the right end (C8 stays the last key)
+        s.snap()
+        XCTAssertEqual(s.visibleIndices, 39...51)
+    }
+
+    func testResizeClampsOffset() {
+        var s = KeyScroll()
+        s.configure(total: 52, visible: 10)
+        s.pan(byKeys: 42)                                // at the right end
+        s.configure(total: 52, visible: 20)              // window got wider: fewer positions
+        XCTAssertEqual(s.offset, 32)
+        XCTAssertEqual(s.visibleIndices, 32...51)
+    }
+
+    // Letters, label and visible keys must agree: after an octave change the view reveals the base C.
+    @MainActor func testOctaveLabelFollowsTheVisibleKeys() {
+        let piano = PianoEngine()
+        // Settings are saved to UserDefaults: put the owner's values back afterwards.
+        let saved = (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID)
+        defer { (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID) = saved }
+        piano.settings.touchMode = true
+        piano.settings.middleC = 3
+        piano.settings.scaleID = ""
+        piano.configureTouchScroll(total: 52, visible: 13)
+        guard piano.touchModeOn else { return }                           // macOS 27 only
+        // base C = 60 (C3) at the left edge, 13 white keys: C3 ... A4 (note 81)
+        XCTAssertEqual(piano.octaveLabel, "C3 to A4")
+        piano.octaveShift = 1                                             // as Z / X do
+        piano.revealBase()
+        XCTAssertEqual(piano.octaveLabel, "C4 to A5")
+        // the letters play base ... base+17 (C4 .. F5): the label's first key is the base C
+        XCTAssertEqual(piano.touchStrip[piano.touchScroll.state.firstIndex], piano.baseNote)
+        piano.octaveShift = 4                                             // top octave: strip ends at C8
+        piano.revealBase()
+        XCTAssertEqual(piano.touchStrip[piano.touchScroll.state.visibleIndices!.upperBound], 108)
+        piano.settings.touchMode = false
+        piano.octaveShift = 0
+        XCTAssertEqual(piano.octaveLabel, "C3 to F4")                      // Mouse Mode label unchanged
+    }
+
+    // MARK: two-finger scroll rule
+
+    func testTwoFingersSidewaysTogetherScroll() {
+        XCTAssertTrue(TwoFingerScroll.shouldBegin(moves: [CGSize(width: 20, height: 3), CGSize(width: 18, height: -4)]))
+        XCTAssertTrue(TwoFingerScroll.shouldBegin(moves: [CGSize(width: -20, height: 3), CGSize(width: -15, height: 2)]))
+    }
+
+    func testOtherTwoFingerMovesStillPlay() {
+        XCTAssertFalse(TwoFingerScroll.shouldBegin(moves: [CGSize(width: 20, height: 0), CGSize(width: -20, height: 0)]))   // opposite directions (pinch)
+        XCTAssertFalse(TwoFingerScroll.shouldBegin(moves: [CGSize(width: 5, height: 0), CGSize(width: 6, height: 0)]))      // barely moved (a chord)
+        XCTAssertFalse(TwoFingerScroll.shouldBegin(moves: [CGSize(width: 20, height: 30), CGSize(width: 20, height: 25)]))  // mostly vertical
+        XCTAssertFalse(TwoFingerScroll.shouldBegin(moves: [CGSize(width: 30, height: 0)]))                                   // one finger glides
+        XCTAssertFalse(TwoFingerScroll.shouldBegin(moves: [CGSize(width: 20, height: 0), CGSize(width: 20, height: 0), CGSize(width: 20, height: 0)]))
     }
 
     func testVisibleBlacksNeedBothNeighbours() {

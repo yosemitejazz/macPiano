@@ -35,6 +35,7 @@ final class PianoEngine: ObservableObject {
 
     // Published UI state
     @Published var octaveShift = 0
+    let touchScroll = TouchScrollState()
     @Published var touchPointsPerMM: CGFloat? = nil   // physical scale of the window's screen (nil = unknown); used by Touch Mode
     let levels = LevelState()
     var velocity: Int {
@@ -101,7 +102,46 @@ final class PianoEngine: ObservableObject {
     var chordName: String? {
         return ChordNamer.name(notes: activeNotes.map { $0 + settings.transpose }, major7Style: settings.major7Style, sharps: sharps)
     }
-    var octaveLabel: String { return noteName(baseNote) + " to " + noteName(baseNote + 17) }
+    // True when Touch Mode is on and this macOS supports it (macOS 27); the keys then come from the scrollable strip.
+    var touchModeOn: Bool {
+        if #available(macOS 27, *) { return settings.touchMode }
+        return false
+    }
+    // The long strip of keys Touch Mode scrolls over (see KeyStrip).
+    var touchStrip: [Int] { return KeyStrip.notes(scale: scale) }
+    // Octave label. Normally the range the computer keys play (A..' from the base C). In Touch Mode it is the range
+    // of keys visible on screen, so label, letters and keys always agree.
+    var octaveLabel: String {
+        if touchModeOn, let r = touchScroll.state.visibleIndices {
+            let strip = touchStrip
+            if r.upperBound < strip.count {
+                let name: (Int) -> String = scale != nil ? soundingName : noteName
+                return name(strip[r.lowerBound]) + " to " + name(strip[r.upperBound])
+            }
+        }
+        return noteName(baseNote) + " to " + noteName(baseNote + 17)
+    }
+    // Scroll the Touch Mode keyboard so the keys the computer keyboard plays (letters) are at the left edge.
+    func revealBase(animated: Bool = false) {
+        let strip = touchStrip
+        let index = KeyStrip.index(ofFirstAtOrAbove: baseNote, in: strip)
+        if animated {
+            withAnimation(.easeOut(duration: 0.2)) { touchScroll.state.reveal(index: index) }
+        } else {
+            touchScroll.state.reveal(index: index)
+        }
+    }
+    // Called by the keyboard view when its width, the mode or the scale changes.
+    private var touchStripKey = ""
+    func configureTouchScroll(total: Int, visible: Int) {
+        let key = settings.scaleID + "|" + String(touchModeOn)
+        var st = touchScroll.state
+        st.configure(total: total, visible: visible)
+        let first = touchStripKey != key
+        touchStripKey = key
+        if st != touchScroll.state { touchScroll.state = st }
+        if first { revealBase() }
+    }
     var displayStart: Int { return max(0, min(60, baseNote - 24)) }
 
     init() {
@@ -499,6 +539,7 @@ final class PianoEngine: ObservableObject {
     func shiftOctave(_ delta: Int) {
         let limit = settings.octaveRange
         octaveShift = max(-limit, min(limit, octaveShift + delta))
+        if touchModeOn { revealBase(animated: true) }
     }
 
     func changeVelocity(_ delta: Int) {

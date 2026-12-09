@@ -47,6 +47,16 @@ struct CenteredBlock: Layout {
     }
 }
 
+// The octave text. In Touch Mode it follows the scrolled keyboard, so it watches the scroll state too.
+struct OctaveLabel: View {
+    @ObservedObject var piano: PianoEngine
+    @ObservedObject var scroll: TouchScrollState
+
+    var body: some View {
+        Text(piano.octaveLabel).monospacedDigit().frame(minWidth: 80)
+    }
+}
+
 struct ContentView: View {
     @ObservedObject var piano: PianoEngine
 
@@ -76,7 +86,7 @@ struct ContentView: View {
             HStack {
                 Button { piano.shiftOctave(-1) } label: { squareButtonLabel(dx: 0.15, dy: -1.2) { Text("-") } }
                     .accessibilityLabel("Octave down")
-                Text(piano.octaveLabel).monospacedDigit().frame(minWidth: 80)
+                OctaveLabel(piano: piano, scroll: piano.touchScroll)
                 Button { piano.shiftOctave(1) } label: { squareButtonLabel(dx: 0.2, dy: -1.15) { Text("+") } }
                     .accessibilityLabel("Octave up")
             }
@@ -115,7 +125,7 @@ struct ContentView: View {
             header
             controlsRow
             if !piano.statusMessage.isEmpty { StatusBanner(piano: piano) }
-            PianoKeyboard(piano: piano, notes: piano.noteState)
+            PianoKeyboard(piano: piano, notes: piano.noteState, scroll: piano.touchScroll)
                 .frame(height: 210)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Piano keyboard")

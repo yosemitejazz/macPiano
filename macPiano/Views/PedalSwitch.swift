@@ -28,7 +28,9 @@ struct PedalSwitch: View {
     @ObservedObject var piano: PianoEngine
     @State private var dragX: CGFloat? = nil   // pill offset while dragging
     @State private var dragged = false
-    @State private var pressed = false         // pointer is down on the Sustain button (glass + grow)
+    @State private var pressed = false         // pointer is down on the Sustain button (size: grows, springs back)
+    @State private var lens = false            // the clear glass lens is showing (fades in quickly, fades out when it settles)
+    @Environment(\.controlActiveState) private var activeState
 
     private let trackWidth: CGFloat = 100
     private let trackHeight: CGFloat = 28
@@ -38,8 +40,8 @@ struct PedalSwitch: View {
     private var pillRadius: CGFloat { trackRadius - inset }   // concentric: 6
     private var travel: CGFloat { trackWidth - 2 * inset - pillWidth }
     private var locked: Bool { piano.pedal.locked }
-    // Bouncy release, like the native switch knob settling into place.
-    private let spring = Animation.spring(response: 0.35, dampingFraction: 0.6)
+    // Gentle bounce when the button settles, like the native switch knob (small overshoot).
+    private let spring = Animation.spring(response: 0.3, dampingFraction: 0.72)
 
     private var track: Color {
         Color(nsColor: NSColor(name: nil) { a in
@@ -58,6 +60,11 @@ struct PedalSwitch: View {
 
     // Full accent fill while locked, and while the pedal is physically held (momentary press).
     private var accent: Bool { locked || piano.pedal.isHeld }
+    // In a window that is not active the accent turns gray, like every native accent control.
+    private var inactive: Bool { activeState == .inactive }
+    private var accentFill: Color {
+        inactive ? Color(nsColor: .unemphasizedSelectedContentBackgroundColor) : Color.accentColor
+    }
 
     private func setLock(_ on: Bool) {
         withAnimation(spring) { piano.setPedalLocked(on) }
@@ -68,7 +75,10 @@ struct PedalSwitch: View {
     private var pillGesture: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named("pedalTrack"))
             .onChanged { v in
-                if !pressed { withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { pressed = true } }
+                if !pressed {
+                    withAnimation(spring) { pressed = true }
+                    withAnimation(.easeOut(duration: 0.1)) { lens = true }
+                }
                 if !locked && !piano.pedal.mouse { piano.setPedalMouse(true) }
                 if abs(v.translation.width) > 3 { dragged = true }
                 if dragged {
@@ -83,32 +93,62 @@ struct PedalSwitch: View {
                     dragX = nil
                     pressed = false
                 }
+                withAnimation(.easeInOut(duration: 0.18)) { lens = false }
                 dragged = false
             }
     }
 
     private var pillHeight: CGFloat { trackHeight - 2 * inset }
-    // How much the button grows while pressed (the native switch knob grows about 1.45x; this button is
-    // wide and the track is small, so it grows by points: +10 wide, +6 high, centred on itself).
-    private let growWidth: CGFloat = 10
-    private let growHeight: CGFloat = 6
+    // While pressed the button becomes a clear Liquid Glass lens a little bigger than itself (like the knob of a
+    // native switch). Modest: +10 wide, +6 high (30 pt, 1 pt past the 28 pt track at each side).
+    private let lensGrowWidth: CGFloat = 10
+    private let lensGrowHeight: CGFloat = 6
+    private let lensInset: CGFloat = 4           // the fill seen through the lens is this much smaller than the lens
 
-    // The moving Sustain button. While the pointer is down it becomes interactive Liquid Glass (macOS 26+)
-    // and grows, like the knob of a native switch; on release it settles with a bounce and goes back to its
-    // flat fill. Before macOS 26 it stays flat (only the bounce is new). The outer frame (hit area) never
-    // changes size; the glass grows inside it and may overflow the track by a few points, as the native knob does.
+    // How far toward the "locked" look the fill is: follows the drag position while dragging (gray -> accent),
+    // otherwise 1 when the pedal is engaged (locked, or held), 0 when not.
+    private var fillAmount: CGFloat {
+        if let x = dragX { return travel > 0 ? min(1, max(0, x / travel)) : 0 }
+        return accent ? 1 : 0
+    }
+
+    // The fill: neutral gray with the accent color cross-faded over it by position.
+    private func fill(_ shape: RoundedRectangle) -> some View {
+        ZStack {
+            shape.fill(pill)
+            shape.fill(accentFill).opacity(fillAmount)
+        }
+    }
+
+    // The moving Sustain button.
+    // At rest: a flat opaque fill (gray, or the full accent when the pedal is engaged), exactly the v1 look.
+    // Pressed (macOS 26+): the button grows a little and turns into a CLEAR Liquid Glass lens (real glass, not tinted):
+    // you see the track through it, with the lens rim around a slightly smaller, translucent version of the fill whose
+    // color cross-fades between gray and accent with the drag position. On release it settles with a small bounce and
+    // the lens solidifies back into the flat fill. Before macOS 26 only the flat look is used.
+    // The outer 70x24 frame (hit area) never changes size.
     @ViewBuilder private var pillView: some View {
+        let onFill = fillAmount > 0.5
         if #available(macOS 26, *) {
-            let grown = pressed
-            let shape = RoundedRectangle(cornerRadius: grown ? trackRadius : pillRadius, style: .continuous)
+            let w = pillWidth + (pressed ? lensGrowWidth : 0)
+            let h = pillHeight + (pressed ? lensGrowHeight : 0)
+            let lensShape = RoundedRectangle(cornerRadius: pressed ? pillRadius + 2 : pillRadius, style: .continuous)
+            let inner = RoundedRectangle(cornerRadius: pressed ? pillRadius - 1 : pillRadius, style: .continuous)
             ZStack {
-                ZStack {
-                    shape.fill(accent ? Color.accentColor : pill).opacity(grown ? 0 : 1)
-                    Text("Sustain").font(.system(size: 13.5)).foregroundColor(accent ? .white : .primary)
-                }
-                .frame(width: pillWidth + (grown ? growWidth : 0), height: pillHeight + (grown ? growHeight : 0))
-                .glassEffect(grown ? (accent ? Glass.regular.tint(.accentColor).interactive() : Glass.regular.interactive()) : Glass.identity,
-                             in: shape)
+                // The glass lens itself: nothing but the system's clear glass in the lens shape. Hidden at rest.
+                Color.clear
+                    .frame(width: w, height: h)
+                    .glassEffect(.clear.interactive(), in: lensShape)
+                    .opacity(lens ? 1 : 0)
+                // The fill: full size and opaque at rest; inset and see-through inside the lens.
+                fill(inner)
+                    .opacity(lens ? 0.9 : 1)
+                    .padding(pressed ? lensInset : 0)
+                    .frame(width: w, height: h)
+                Text("Sustain")
+                    .font(.system(size: 13.5))
+                    .foregroundColor(lens ? .primary : (onFill ? (inactive ? .primary : .white) : .primary))
+                    .transaction { $0.animation = nil }   // the label color switches at once (a fade would pass through gray)
             }
             .frame(width: pillWidth, height: pillHeight)
             .contentShape(Rectangle())
@@ -117,8 +157,8 @@ struct PedalSwitch: View {
             .accessibilityAddTraits(.isButton)
         } else {
             ZStack {
-                RoundedRectangle(cornerRadius: pillRadius, style: .continuous).fill(accent ? Color.accentColor : pill)
-                Text("Sustain").font(.system(size: 13.5)).foregroundColor(accent ? .white : .primary)
+                fill(RoundedRectangle(cornerRadius: pillRadius, style: .continuous))
+                Text("Sustain").font(.system(size: 13.5)).foregroundColor(onFill && !inactive ? .white : .primary)
             }
             .frame(width: pillWidth, height: pillHeight)
             .contentShape(Rectangle())
@@ -162,7 +202,6 @@ struct PedalSwitch: View {
         .onTapGesture { setLock(!locked) }
         .padding(.vertical, -4)
         .animation(spring, value: locked)
-        .animation(spring, value: pressed)
         .animation(.easeInOut(duration: 0.15), value: accent)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Pedal lock")

@@ -41,7 +41,29 @@ enum TouchSupport {
     }
 }
 
+extension TouchSupport {
+    private static var askedAboutMouseMode = false
+
+    // Touch Mode is on but the keyboard was just played with a mouse or trackpad: offer, once per launch, to go back.
+    static func askToSwitchToMouseMode(settings: AppSettings, window: NSWindow?) {
+        guard settings.touchMode, !askedAboutMouseMode, let window = window, window.attachedSheet == nil else { return }
+        askedAboutMouseMode = true
+        let alert = NSAlert()
+        alert.messageText = "Switch back to Mouse Mode?"
+        alert.informativeText = "Touch Mode shows bigger keys sized for fingers. Mouse Mode shows the full keyboard."
+        alert.addButton(withTitle: "Switch")
+        alert.addButton(withTitle: "Keep Touch Mode")
+        alert.beginSheetModal(for: window) { response in
+            if response == .alertFirstButtonReturn {
+                settings.touchMode = false
+                settings.touchPrompt = 2
+            }
+        }
+    }
+}
+
 enum TouchPhase { case down, move, up }
+enum ScrollPhase { case changed, ended }
 
 // Sits behind the keyboard (same frame, flipped so y grows downward like SwiftUI). It does not take part in hit
 // testing, so mouse events reach the SwiftUI gesture as before. Its only job is to hang a direct-touch gesture
@@ -50,6 +72,9 @@ struct TouchBridge: NSViewRepresentable {
     var onTouch: (TouchPhase, Int, CGPoint) -> Void
     var onFirstDirectTouch: (NSWindow?) -> Void
     var onScreen: (CGFloat?) -> Void
+    // Sideways scrolling in Touch Mode: dx in points, positive = the content follows the fingers to the right.
+    var scrollEnabled: Bool
+    var onScroll: (ScrollPhase, CGFloat) -> Void
 
     func makeNSView(context: Context) -> TouchHostView { TouchHostView() }
 
@@ -57,6 +82,8 @@ struct TouchBridge: NSViewRepresentable {
         view.onTouch = onTouch
         view.onFirstDirectTouch = onFirstDirectTouch
         view.onScreen = onScreen
+        view.scrollEnabled = scrollEnabled
+        view.onScroll = onScroll
         view.reportScreen()
     }
 
@@ -67,6 +94,11 @@ final class TouchHostView: NSView {
     var onTouch: (TouchPhase, Int, CGPoint) -> Void = { _, _, _ in }
     var onFirstDirectTouch: (NSWindow?) -> Void = { _ in }
     var onScreen: (CGFloat?) -> Void = { _ in }
+    var scrollEnabled = false
+    var onScroll: (ScrollPhase, CGFloat) -> Void = { _, _ in }
+    private var scrollMonitor: Any?
+    private var trackpadScrolling = false
+    private var endScrollWork: DispatchWorkItem?
     private var recognizer: NSGestureRecognizer?
     private weak var recognizerOwner: NSView?
     private var observers: [NSObjectProtocol] = []
@@ -84,6 +116,10 @@ final class TouchHostView: NSView {
         }
         observers.append(nc.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in self?.reportScreen() })
         reportScreen()
+        // Trackpad / Magic Mouse two-finger sideways scroll over the keyboard (Touch Mode only).
+        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            self?.handleScroll(event) ?? event
+        }
         if #available(macOS 27, *), let content = window.contentView {
             content.exclusiveGestureBehavior = .notExclusive
             let r = DirectTouchRecognizer(host: self)
@@ -93,7 +129,49 @@ final class TouchHostView: NSView {
         }
     }
 
+    // Returns nil when the event is used here. Only horizontal gestures that start over the keyboard are used.
+    private func handleScroll(_ event: NSEvent) -> NSEvent? {
+        guard scrollEnabled, let window = window, event.window === window else { return event }
+        let momentum = event.momentumPhase != []
+        let begins = event.phase.contains(.began) || event.phase == .mayBegin
+        if begins {
+            let p = convert(event.locationInWindow, from: nil)
+            trackpadScrolling = bounds.contains(p) && abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY)
+        } else if event.phase == [] && !momentum {
+            // A mouse wheel (no phases): sideways wheel/shift-wheel steps.
+            let p = convert(event.locationInWindow, from: nil)
+            guard bounds.contains(p), abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else { return event }
+            // Wheel steps arrive one by one with no phases: follow them, and snap shortly after the last one.
+            endScrollWork?.cancel()
+            onScroll(.changed, event.hasPreciseScrollingDeltas ? event.scrollingDeltaX : event.scrollingDeltaX * 10)
+            let work = DispatchWorkItem { [weak self] in self?.onScroll(.ended, 0) }
+            endScrollWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: work)
+            return nil
+        }
+        guard trackpadScrolling else { return event }
+        endScrollWork?.cancel()
+        if event.scrollingDeltaX != 0 { onScroll(.changed, event.scrollingDeltaX) }
+        if event.momentumPhase.contains(.ended) || event.momentumPhase.contains(.cancelled) {
+            finishTrackpadScroll()
+        } else if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
+            // Momentum events may follow; if none arrive shortly the gesture is over.
+            let work = DispatchWorkItem { [weak self] in self?.finishTrackpadScroll() }
+            endScrollWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08, execute: work)
+        }
+        return nil
+    }
+
+    private func finishTrackpadScroll() {
+        guard trackpadScrolling else { return }
+        trackpadScrolling = false
+        onScroll(.ended, 0)
+    }
+
     func detach() {
+        if let m = scrollMonitor { NSEvent.removeMonitor(m) }
+        scrollMonitor = nil
         for o in observers { NotificationCenter.default.removeObserver(o) }
         observers = []
         if let r = recognizer { recognizerOwner?.removeGestureRecognizer(r) }
@@ -111,13 +189,27 @@ final class TouchHostView: NSView {
 
 // One recognizer for all fingers. It watches the whole window (so the first touch anywhere can offer Touch Mode)
 // but only follows touches that begin inside the keyboard. Each finger gets a small integer id.
+// A finger plays notes (and glides across keys) until it is part of a two-finger sideways drag: then both
+// notes are released and the pair scrolls the keyboard (Touch Mode only); a finger still down after the pair
+// breaks up does nothing until it lifts.
 @available(macOS 27, *)
 final class DirectTouchRecognizer: NSGestureRecognizer {
+    private enum Mode { case note, scroll, ignored }
+    private struct Finger {
+        var identity: any NSObjectProtocol
+        var id: Int
+        var start: NSPoint
+        var last: NSPoint
+        var mode: Mode
+    }
+
     private weak var host: TouchHostView?
-    private var tracked: [(identity: any NSObjectProtocol, id: Int)] = []
+    private var fingers: [Finger] = []
     private var nextID = 1
     private var announced = false
     private var lastLocation = NSPoint.zero
+    private var scrolling = false
+    private var scrollMeanX: CGFloat = 0
 
     init(host: TouchHostView) {
         self.host = host
@@ -129,11 +221,16 @@ final class DirectTouchRecognizer: NSGestureRecognizer {
     required init?(coder: NSCoder) { fatalError("not used") }
 
     private func index(of identity: any NSObjectProtocol) -> Int? {
-        tracked.firstIndex { $0.identity.isEqual(identity) }
+        fingers.firstIndex { $0.identity.isEqual(identity) }
     }
 
     private func directTouches(_ event: NSEvent, _ phase: NSTouch.Phase) -> [NSTouch] {
         event.touches(matching: phase, in: nil).filter { $0.type == .direct }
+    }
+
+    private func meanX(of mode: Mode) -> CGFloat {
+        let xs = fingers.filter { $0.mode == mode }.map { $0.last.x }
+        return xs.isEmpty ? 0 : xs.reduce(0, +) / CGFloat(xs.count)
     }
 
     override func touchesBegan(with event: NSEvent) {
@@ -149,8 +246,12 @@ final class DirectTouchRecognizer: NSGestureRecognizer {
             guard host.bounds.contains(p) else { continue }   // began outside the keyboard: not ours
             let id = nextID
             nextID += 1
-            tracked.append((t.identity, id))
-            host.onTouch(.down, id, p)
+            if scrolling {
+                fingers.append(Finger(identity: t.identity, id: id, start: p, last: p, mode: .ignored))   // extra finger during a scroll
+            } else {
+                fingers.append(Finger(identity: t.identity, id: id, start: p, last: p, mode: .note))
+                host.onTouch(.down, id, p)
+            }
             if state == .possible { state = .began }
         }
     }
@@ -161,19 +262,47 @@ final class DirectTouchRecognizer: NSGestureRecognizer {
             guard let i = index(of: t.identity) else { continue }
             let p = t.location(in: host)
             lastLocation = p
-            host.onTouch(.move, tracked[i].id, p)
+            fingers[i].last = p
+            if fingers[i].mode == .note { host.onTouch(.move, fingers[i].id, p) }
         }
-        if !tracked.isEmpty && (state == .began || state == .changed) { state = .changed }
+        if host.scrollEnabled { updateScroll(host) }
+        if !fingers.isEmpty && (state == .began || state == .changed) { state = .changed }
+    }
+
+    private func updateScroll(_ host: TouchHostView) {
+        if scrolling {
+            let mean = meanX(of: .scroll)
+            host.onScroll(.changed, mean - scrollMeanX)
+            scrollMeanX = mean
+            return
+        }
+        let notes = fingers.indices.filter { fingers[$0].mode == .note }
+        guard notes.count == 2, fingers.count == 2 else { return }
+        let moves = notes.map { CGSize(width: fingers[$0].last.x - fingers[$0].start.x, height: fingers[$0].last.y - fingers[$0].start.y) }
+        guard TwoFingerScroll.shouldBegin(moves: moves) else { return }
+        // Becomes a scroll: stop the two notes and follow the pair from here.
+        for i in notes {
+            host.onTouch(.up, fingers[i].id, fingers[i].last)
+            fingers[i].mode = .scroll
+        }
+        scrolling = true
+        scrollMeanX = meanX(of: .scroll)
     }
 
     private func finish(_ event: NSEvent, _ phase: NSTouch.Phase) {
         guard let host = host else { return }
         for t in directTouches(event, phase) {
             guard let i = index(of: t.identity) else { continue }
-            host.onTouch(.up, tracked[i].id, lastLocation)
-            tracked.remove(at: i)
+            let f = fingers.remove(at: i)
+            if f.mode == .note { host.onTouch(.up, f.id, lastLocation) }
+            if f.mode == .scroll && scrolling {
+                scrolling = false
+                host.onScroll(.ended, 0)
+                // The other finger of the pair keeps doing nothing until it lifts.
+                for j in fingers.indices where fingers[j].mode == .scroll { fingers[j].mode = .ignored }
+            }
         }
-        if tracked.isEmpty && (state == .began || state == .changed) { state = .ended }
+        if fingers.isEmpty && (state == .began || state == .changed) { state = .ended }
     }
 
     override func touchesEnded(with event: NSEvent) { finish(event, .ended) }
@@ -185,9 +314,13 @@ final class DirectTouchRecognizer: NSGestureRecognizer {
     }
 
     override func reset() {
-        // Never leave a finger's note sounding if the recognizer is reset mid-touch.
-        if let host = host { for t in tracked { host.onTouch(.up, t.id, lastLocation) } }
-        tracked.removeAll()
+        // Never leave a finger's note sounding (or a scroll half-done) if the recognizer is reset mid-touch.
+        if let host = host {
+            for f in fingers where f.mode == .note { host.onTouch(.up, f.id, lastLocation) }
+            if scrolling { host.onScroll(.ended, 0) }
+        }
+        fingers.removeAll()
+        scrolling = false
         super.reset()
     }
 }

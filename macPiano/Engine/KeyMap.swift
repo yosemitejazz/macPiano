@@ -63,6 +63,11 @@ final class NoteState: ObservableObject {
     @Published var active = Set<Int>()
 }
 
+// Which part of the key strip Touch Mode shows. Own object so scrolling only redraws the keyboard and the octave label.
+final class TouchScrollState: ObservableObject {
+    @Published var state = KeyScroll()
+}
+
 final class LevelState: ObservableObject {
     @Published var velocity = 100
     @Published var volume = 0.8

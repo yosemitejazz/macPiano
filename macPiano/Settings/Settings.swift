@@ -44,6 +44,7 @@ final class AppSettings: ObservableObject {
     @Published var midiDisabled: [Int] = [] { didSet { d.set(midiDisabled, forKey: "s.midiDisabled") } }
     // Touch Mode (macOS 27 direct touch): physically sized keys. touchPrompt: 0 = never asked, 1 = turned on, 2 = "Not Now".
     @Published var touchMode = false { didSet { d.set(touchMode, forKey: "s.touchMode") } }
+    @Published var touchKeySize = TouchKeySize.default.rawValue { didSet { d.set(touchKeySize, forKey: "s.touchKeySize") } }   // 0 small, 1 medium, 2 large
     @Published var touchPrompt = 0 { didSet { d.set(touchPrompt, forKey: "s.touchPrompt") } }
     @Published var scaleID = "" { didSet { d.set(scaleID, forKey: "s.scale") } }   // "" = Off
 
@@ -70,6 +71,7 @@ final class AppSettings: ObservableObject {
         if let v = u.array(forKey: "s.midiDisabled") as? [Int] { midiDisabled = v }
         if u.object(forKey: "s.touchMode") != nil { touchMode = u.bool(forKey: "s.touchMode") }
         if let v = u.object(forKey: "s.touchPrompt") as? Int { touchPrompt = v }
+        if let v = u.object(forKey: "s.touchKeySize") as? Int, TouchKeySize(rawValue: v) != nil { touchKeySize = v }
         if let v = u.string(forKey: "s.scale"), Scale.find(v) != nil { scaleID = v }
     }
 }
@@ -177,10 +179,14 @@ struct SettingsView: View {
             }
             Section("Touch") {
                 Toggle("Touch Mode", isOn: Binding(get: { settings.touchMode }, set: { settings.touchMode = $0; settings.touchPrompt = $0 ? 1 : 2 }))
-                    .disabled(!TouchSupport.isAvailable)
+                Picker("Touch key size", selection: $settings.touchKeySize) {
+                    ForEach(TouchKeySize.allCases, id: \.rawValue) { size in
+                        Text(size.title + " (" + String(Int(size.whiteMM)) + " mm)").tag(size.rawValue)
+                    }
+                }
                 Text(TouchSupport.isAvailable
-                     ? "Bigger keys sized for your fingers: white keys about 23.5 mm wide, so fewer keys fit. Each finger plays its own note."
-                     : "Available when a touch display is connected (macOS 27, for example an iPad used as a Sidecar display).")
+                     ? "Bigger keys sized for your fingers, so fewer keys fit. Each finger plays its own note; drag two fingers sideways (or scroll on the trackpad) to move along the keyboard."
+                     : "Bigger keys sized for fingers. No touch display is connected now (macOS 27, for example an iPad used as a Sidecar display); you can still use the mouse, and scroll sideways to move along the keyboard.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
