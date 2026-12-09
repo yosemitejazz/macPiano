@@ -111,54 +111,52 @@ struct PedalSwitch: View {
         return accent ? 1 : 0
     }
 
-    // The fill: neutral gray with the accent color cross-faded over it by position.
-    private func fill(_ shape: RoundedRectangle) -> some View {
+    // The fill: neutral gray with the accent color cross-faded over it by `amount` (0 gray ... 1 accent).
+    private func fill(_ shape: RoundedRectangle, amount: CGFloat) -> some View {
         ZStack {
             shape.fill(pill)
-            shape.fill(accentFill).opacity(fillAmount)
+            shape.fill(accentFill).opacity(amount)
         }
     }
 
     // The moving Sustain button: ONE button at any moment.
     // At rest: a flat opaque fill (gray, or the full accent when the pedal is engaged), the v1 look, and no glass
     // anywhere in the view tree (glassEffect draws its rim even when faded, so it is removed, not hidden).
-    // Pressed (macOS 26+): the same shape grows (+10 x +6 pt) and the flat fill gives way to ONE clear Liquid Glass
-    // lens filling the whole shape. No inner rect, no second edge.
-    // Lens colour (Round 42): a gray glass tint that fades out as the drag goes toward "locked", plus a translucent
-    // accent wash that fades in (accent opacity 0 -> 0.85, both completed at 60% of the drag). Both follow the same `amount`, so the colour is continuous
-    // from wherever the button starts and mid-drag is a lighter see-through green, never gray-green mud.
-    // The flat fill and the lens never fade at the same time: on press the lens comes in first and the flat fill
-    // leaves after it (delayed), on release the flat fill comes back first and the lens leaves after it, so the
-    // button is never half transparent (that was the "blink" on quick clicks).
+    // Pressed (macOS 26+): the same shape grows (+10 x +6 pt) and ONE clear Liquid Glass lens (no tint) is laid over
+    // the SAME opaque fill, which never leaves. Round 44: the lens used to be glass over the track with a translucent
+    // accent wash on top (0.85 opacity), so the track, the contact shadow and the glass material showed through and the
+    // pressed colour came out duller than the resting one (dark mode: 137,194,105 resting vs 130,179,103 pressed; gray
+    // 75,75,77 vs 60,60,62). The fill under the glass is opaque, so the colour is the resting colour; the glass only
+    // adds its rim, highlight and interactive bounce. The fill also stays put while the lens comes and goes, so a
+    // quick click can no longer blink (only the lens fades, over an unchanged fill).
+    // Drag colour: the gray -> accent change is finished at 60% of the drag (`wash`), so mid-drag is already a clean
+    // green and not a dark gray-green blend; at the ends (0 / 1) it is exactly the resting colour.
     // The label colour follows the fill amount; an inactive window uses the unemphasized gray and primary text.
     // The outer 70x24 frame (hit area) never changes size. Single source of truth: `pressed`.
     @ViewBuilder private var pillView: some View {
         let amount = fillAmount
-        let labelColor: Color = inactive ? .primary : Color.primary.mix(with: .white, by: labelWhite(amount))
         let shape = RoundedRectangle(cornerRadius: pillRadius, style: .continuous)
-        // The gray -> green change is finished at 60% of the way, so the middle of the drag is already a clean green
-        // (a straight blend leaves a dark gray-green in dark mode).
         let wash = min(1, amount / 0.6)
+        // The label follows the colour that is actually drawn (`wash`), so it is already white once the fill is green.
+        let labelColor: Color = inactive ? .primary : Color.primary.mix(with: .white, by: labelWhite(wash))
         ZStack {
-            contactShadow
-            fill(shape)
-                .opacity(pressed ? 0 : 1)
-                .animation(pressed ? .easeIn(duration: 0.1).delay(0.07) : .easeOut(duration: 0.08), value: pressed)
             if #available(macOS 26, *), pressed {
                 Color.clear
-                    .glassEffect(.clear.tint(pill.opacity(0.75 * (1 - wash))).interactive(), in: shape)
-                    .overlay(shape.fill(accentFill.opacity(0.85 * pow(wash, 0.8))).allowsHitTesting(false))
-                    .transition(.asymmetric(
-                        insertion: .opacity.animation(.easeOut(duration: 0.1)),
-                        removal: .opacity.animation(.easeIn(duration: 0.1).delay(0.07))))
+                    .glassEffect(.clear.interactive(), in: shape)
+                    .transition(.opacity.animation(.easeInOut(duration: 0.12)))
             }
+            // On top of the lens: the opaque fill, inset so the glass shows as a thin rim around it.
+            fill(RoundedRectangle(cornerRadius: pressed ? max(1, pillRadius - Self.rimInset) : pillRadius,
+                                  style: .continuous),
+                 amount: pressed ? wash : amount)
+                .padding(pressed ? Self.rimInset : 0)
         }
         .frame(width: pillWidth, height: pillHeight)
         // Grow as ONE unit (fill + lens): the glass layer does not follow an animated frame, it jumps to the final
         // size and left a smaller flat button inside it for a few frames. A scale transform moves both together.
         .scaleEffect(x: pressed ? (pillWidth + lensGrowWidth) / pillWidth : 1,
                      y: pressed ? (pillHeight + lensGrowHeight) / pillHeight : 1)
-        .background(liftShadow)   // outside the grow transform: its own numbers, same spring
+        .background(dropShadow(shape))
         .overlay(
             Text("Sustain")
                 .font(.system(size: 13.5))
@@ -170,35 +168,39 @@ struct PedalSwitch: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    // Drop shadow, matched to the native slider thumb (Round 43; measured on the Velocity slider with CGEvent presses +
-    // screencapture at 2x, light and dark). Two black layers, both driven only by `pressed` in the button's own spring:
-    // (1) a contact shadow of the button shape, always on and inside the grow transform, so it follows the button and
-    //     its lens exactly (native at rest: ~7% darker right under the thumb, ~4% above, gone within ~8 pt);
-    // (2) a lifted blob that fades in only while pressed, ~5 pt under the lens (native: peak 6% in light, 19% in dark,
-    //     about 20 pt wide for a 26 pt thumb, gone ~13 pt below the lens). Nothing is clipped: no parent clips the track.
-    private var contactShadow: some View {
-        RoundedRectangle(cornerRadius: pillRadius, style: .continuous)
-            .fill(Color.black.opacity(scheme == .dark ? Self.contactDark : Self.contactLight))
-            .blur(radius: Self.contactBlur)
-            .offset(y: Self.contactY)
+    // Drop shadow (Round 44; replaces the Round 43 blob + contact layers). One black rounded-rect shadow that follows
+    // the button shape and its grow, biased downward (owner's Figma example: reaches ~12% of the height above, ~25%
+    // below, soft all round), scaled down for the 80x30 pt pressed button. It strengthens while pressed in the same
+    // spring as the button and falls back to a faint contact shadow at rest. The shadow is cast by a black copy of
+    // the shape that is then masked OUT (destinationOut), so only the part outside the shape is drawn: nothing under
+    // the glass lens, no dark rim at the anti-aliased edge, no tint on the button colour. Not clipped: the layer is
+    // 60 pt bigger than the shape in both directions and no parent clips the track.
+    private func dropShadow(_ shape: RoundedRectangle) -> some View {
+        let w = pillWidth + (pressed ? lensGrowWidth : 0)
+        let h = pillHeight + (pressed ? lensGrowHeight : 0)
+        let dark = scheme == .dark
+        return shape.fill(Color.black)
+            .frame(width: w, height: h)
+            .shadow(color: Color.black.opacity(pressed ? (dark ? Self.shadowDark : Self.shadowLight)
+                                                       : (dark ? Self.restDark : Self.restLight)),
+                    radius: pressed ? Self.shadowRadius : Self.restRadius,
+                    x: 0, y: pressed ? Self.shadowY : Self.restY)
+            .frame(width: pillWidth + 60, height: pillHeight + 60)
+            .mask {
+                ZStack {
+                    Rectangle()
+                    shape.frame(width: w, height: h).blendMode(.destinationOut)
+                }
+                .compositingGroup()
+            }
             .allowsHitTesting(false)
     }
-    private var liftShadow: some View {
-        RoundedRectangle(cornerRadius: 4, style: .continuous)
-            .fill(Color.black.opacity(pressed ? (scheme == .dark ? Self.liftDark : Self.liftLight) : 0))
-            .frame(width: Self.liftWidth, height: Self.liftHeight)
-            .blur(radius: Self.liftBlur)
-            .offset(y: pressed ? Self.liftY : Self.liftRestY)
-            .allowsHitTesting(false)
-    }
-    private static let contactLight = 0.10, contactDark = 0.14
-    private static let contactBlur: CGFloat = 2.5, contactY: CGFloat = 1
-    private static let liftLight = 0.06, liftDark = 0.20
-    private static let liftBlur: CGFloat = 3, liftY: CGFloat = 20, liftRestY: CGFloat = 8
-    private static let liftWidth: CGFloat = 60, liftHeight: CGFloat = 8
+    private static let rimInset: CGFloat = 0.9   // pre-scale; about 1 pt on screen
+    private static let shadowLight = 0.30, shadowDark = 0.50, shadowRadius: CGFloat = 3, shadowY: CGFloat = 3
+    private static let restLight = 0.10, restDark = 0.14, restRadius: CGFloat = 4, restY: CGFloat = 1
 
-    // Label goes from primary to white between 35% and 85% of the way to locked, so it stays readable on the pale
-    // see-through mid-drag lens and is white on the full accent.
+    // Label goes from primary to white between 35% and 85% of the fill's gray -> accent change (`wash`), so it stays
+    // readable on the pale mid-drag fill and is white on the full accent.
     private func labelWhite(_ a: CGFloat) -> CGFloat {
         let t = min(1, max(0, (a - 0.35) / 0.5))
         return t * t * (3 - 2 * t)
