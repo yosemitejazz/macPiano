@@ -112,9 +112,15 @@ struct PedalSwitch: View {
     }
 
     // The fill: neutral gray with the accent color cross-faded over it by `amount` (0 gray ... 1 accent).
-    private func fill(_ shape: RoundedRectangle, amount: CGFloat) -> some View {
+    // Round 45: while pressed the gray layer is hidden (`grayShown` false) so a not-yet-green button is plain clear
+    // glass; the accent layer still fades in over it by `amount` and is fully opaque at 1.
+    private func fill(_ shape: RoundedRectangle, amount: CGFloat, grayShown: Bool = true) -> some View {
         ZStack {
             shape.fill(pill)
+                .opacity(grayShown ? 1 : 0)
+                // Press: the lens comes in first, then the gray leaves. Release: the gray is back before the lens goes.
+                .animation(grayShown ? .easeInOut(duration: 0.1) : .easeInOut(duration: 0.1).delay(0.07),
+                           value: grayShown)
             shape.fill(accentFill).opacity(amount)
         }
     }
@@ -131,6 +137,8 @@ struct PedalSwitch: View {
     // quick click can no longer blink (only the lens fades, over an unchanged fill).
     // Drag colour: the gray -> accent change is finished at 60% of the drag (`wash`), so mid-drag is already a clean
     // green and not a dark gray-green blend; at the ends (0 / 1) it is exactly the resting colour.
+    // Round 45: pressed and not yet green (fill amount 0) the button is PLAIN clear glass: the gray fill is hidden while
+    // pressed and the opaque accent fades in over the glass by `wash` (opaque at 1, so locked = resting green).
     // The label colour follows the fill amount; an inactive window uses the unemphasized gray and primary text.
     // The outer 70x24 frame (hit area) never changes size. Single source of truth: `pressed`.
     @ViewBuilder private var pillView: some View {
@@ -143,12 +151,15 @@ struct PedalSwitch: View {
             if #available(macOS 26, *), pressed {
                 Color.clear
                     .glassEffect(.clear.interactive(), in: shape)
-                    .transition(.opacity.animation(.easeInOut(duration: 0.12)))
+                    .transition(.asymmetric(
+                        insertion: .opacity.animation(.easeInOut(duration: 0.1)),
+                        removal: .opacity.animation(.easeInOut(duration: 0.12).delay(0.07))))
             }
             // On top of the lens: the opaque fill, inset so the glass shows as a thin rim around it.
             fill(RoundedRectangle(cornerRadius: pressed ? max(1, pillRadius - Self.rimInset) : pillRadius,
                                   style: .continuous),
-                 amount: pressed ? wash : amount)
+                 amount: pressed ? wash : amount,
+                 grayShown: !pressed)
                 .padding(pressed ? Self.rimInset : 0)
         }
         .frame(width: pillWidth, height: pillHeight)
@@ -199,10 +210,10 @@ struct PedalSwitch: View {
     private static let shadowLight = 0.30, shadowDark = 0.50, shadowRadius: CGFloat = 3, shadowY: CGFloat = 3
     private static let restLight = 0.10, restDark = 0.14, restRadius: CGFloat = 4, restY: CGFloat = 1
 
-    // Label goes from primary to white between 35% and 85% of the fill's gray -> accent change (`wash`), so it stays
-    // readable on the pale mid-drag fill and is white on the full accent.
+    // Label goes from primary to white between 65% and 100% of the gray -> accent change (`wash`), so it stays
+    // readable (dark) on the pale see-through mid-drag fill and is white on the full accent.
     private func labelWhite(_ a: CGFloat) -> CGFloat {
-        let t = min(1, max(0, (a - 0.35) / 0.5))
+        let t = min(1, max(0, (a - 0.65) / 0.35))   // Round 45: later (was 0.35...0.85), the mid-drag fill is now see-through
         return t * t * (3 - 2 * t)
     }
 
