@@ -35,6 +35,7 @@ final class PianoEngine: ObservableObject {
 
     // Published UI state
     @Published var octaveShift = 0
+    @Published var touchPointsPerMM: CGFloat? = nil   // physical scale of the window's screen (nil = unknown); used by Touch Mode
     let levels = LevelState()
     var velocity: Int {
         get { return levels.velocity }
@@ -458,15 +459,27 @@ final class PianoEngine: ObservableObject {
         if let old = mouseNote { noteOff(old) }
         mouseNote = note
         if let n = note {
-            var v: Int? = nil
-            if settings.mouseVelocityByPosition {
-                let softest = 20.0
-                let loudest = Double(max(velocity, 21))
-                v = Int(softest + (loudest - softest) * min(1.0, max(0.0, depth)))
-            }
-            noteOn(n, velocity: v)
+            noteOn(n, velocity: positionVelocity(depth: depth))
         }
     }
+
+    // Velocity from where the key was hit (shared by mouse and touch); nil = use the velocity slider.
+    private func positionVelocity(depth: Double) -> Int? {
+        guard settings.mouseVelocityByPosition else { return nil }
+        let softest = 20.0
+        let loudest = Double(max(velocity, 21))
+        return Int(softest + (loudest - softest) * min(1.0, max(0.0, depth)))
+    }
+
+    // Direct touch (macOS 27): every finger plays its own note and slides across keys; the mouse above stays
+    // single-note. Same position-based velocity rule as the mouse.
+    private var touchNotes = TouchNotes()
+    func touchTo(_ id: Int, note: Int?, depth: Double = 1.0) {
+        let change = touchNotes.move(id, to: note)
+        if let off = change.off { noteOff(off) }
+        if let on = change.on { noteOn(on, velocity: positionVelocity(depth: depth)) }
+    }
+    func touchEnded(_ id: Int) { touchTo(id, note: nil) }
 
     func panic(keepLock: Bool = false) {
         for s in sounding.values {
@@ -476,6 +489,7 @@ final class PianoEngine: ObservableObject {
         activeNotes.removeAll()
         heldKeys.removeAll()
         mouseNote = nil
+        _ = touchNotes.clear()
         pedal = PedalState(locked: keepLock && pedal.locked)   // releases every source; Reset Input also unlocks
         bendTarget = nil
         applyBend(0)

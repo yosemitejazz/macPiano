@@ -155,8 +155,12 @@ struct PedalSwitch: View {
         .foregroundColor(.secondary)
         .frame(width: trackWidth, height: trackHeight)
         .coordinateSpace(name: "pedalTrack")
+        // Invisible hit area: 4 pt more above and below (36 pt high, Apple's touch target) without changing the
+        // look or the layout; the gap to the neighbours (24 pt) is not touched.
+        .padding(.vertical, 4)
         .contentShape(Rectangle())
         .onTapGesture { setLock(!locked) }
+        .padding(.vertical, -4)
         .animation(spring, value: locked)
         .animation(spring, value: pressed)
         .animation(.easeInOut(duration: 0.15), value: accent)

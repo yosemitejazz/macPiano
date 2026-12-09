@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0177EBF81C8DE3AD7F5EEA11 /* BankReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBEEB335F253D6855E944F45 /* BankReader.swift */; };
 		09E6DE28DDF696F859FB259C /* Keys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42D5C22875108311E7ADAE16 /* Keys.swift */; };
+		0C17B1D43A410093AF270CB3 /* TouchSupportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8421BDD8830424CB2193C1C /* TouchSupportTests.swift */; };
 		13EC7FE9134E1D0DC38C04C5 /* LogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61814E5E9FCAD3947AF67CE /* LogoView.swift */; };
 		2204411983FEBB3B4018407C /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7B1C47F2114242E8EC73456 /* AboutView.swift */; };
 		2C93533D3E2AFFF6A2472CD9 /* PedalStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B75AF6C92FCFA8CEFB216006 /* PedalStateTests.swift */; };
@@ -17,6 +18,7 @@
 		4604B74D11D28E376F8C6749 /* KeyStepper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A9C5CD34F69279372B01790 /* KeyStepper.swift */; };
 		4604BBD306921B7AF4830279 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44C6BEFC86EA17D467B84AB5 /* Settings.swift */; };
 		4C6EC2D4B0311E26FA6224A1 /* NoteNames.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62BDFAFA6A56CFBE2437B428 /* NoteNames.swift */; };
+		55EBDC6B7F667EF4A5CFA784 /* TouchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = E42AC01919F3DC198A9EBE24 /* TouchBridge.swift */; };
 		67471D1B8608F1ED4798D016 /* PianoEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A828413F3A746DCFED973C /* PianoEngine.swift */; };
 		6BB317739E984D22EDA2075F /* Chords.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2F2BF03F2B0620958F2073 /* Chords.swift */; };
 		7A44CFF6E9142883E4EAB475 /* ScalePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AF0832B9BAEF0980660D032 /* ScalePicker.swift */; };
@@ -25,6 +27,7 @@
 		97E102B052A2E0924B60D3B2 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BC8D36BE1E69ABDFF75E9DB /* ContentView.swift */; };
 		A4F6B0A5765C43F27C18CF07 /* Scales.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AB8F1238DB18A1F7F9C1E67 /* Scales.swift */; };
 		C201702FB85247DB6B4ED561 /* InstrumentPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 964321DD10EC2165657C219E /* InstrumentPicker.swift */; };
+		C397F9FBE226752DF50C17D6 /* TouchSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C687D490AFB79DC541CEA1D /* TouchSupport.swift */; };
 		C7BA65691F0F1E1A3154B1AA /* ScalesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 692D67E4B8A7E08D9049B962 /* ScalesTests.swift */; };
 		C90B3B4C9A00495A39A0CF36 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 73ADF273077E575048D43AE3 /* Assets.xcassets */; };
 		CD47C3968B7DE6F00ADD0DFB /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23731426B8D7865DA66219BC /* Controls.swift */; };
@@ -47,6 +50,7 @@
 		059D8C7AAEF120BD8C426438 /* PedalSwitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PedalSwitch.swift; sourceTree = "<group>"; };
 		08D7A8E4E1524917F72622FA /* PianoKeyboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PianoKeyboard.swift; sourceTree = "<group>"; };
 		0BC8D36BE1E69ABDFF75E9DB /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		0C687D490AFB79DC541CEA1D /* TouchSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchSupport.swift; sourceTree = "<group>"; };
 		23731426B8D7865DA66219BC /* Controls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>"; };
 		28A9CE72FCD98C7C1FA101E1 /* ChordNamerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordNamerTests.swift; sourceTree = "<group>"; };
 		2AB8F1238DB18A1F7F9C1E67 /* Scales.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Scales.swift; sourceTree = "<group>"; };
@@ -68,7 +72,9 @@
 		BFE1D41DE670BDC9B5B94A43 /* KeyMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyMap.swift; sourceTree = "<group>"; };
 		CE2F2BF03F2B0620958F2073 /* Chords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chords.swift; sourceTree = "<group>"; };
 		D676D703BD461EB10C771257 /* macPiano.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = macPiano.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D8421BDD8830424CB2193C1C /* TouchSupportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchSupportTests.swift; sourceTree = "<group>"; };
 		DBEEB335F253D6855E944F45 /* BankReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankReader.swift; sourceTree = "<group>"; };
+		E42AC01919F3DC198A9EBE24 /* TouchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchBridge.swift; sourceTree = "<group>"; };
 		E7A828413F3A746DCFED973C /* PianoEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PianoEngine.swift; sourceTree = "<group>"; };
 		E7B1C47F2114242E8EC73456 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -91,6 +97,7 @@
 				62BDFAFA6A56CFBE2437B428 /* NoteNames.swift */,
 				E7A828413F3A746DCFED973C /* PianoEngine.swift */,
 				2AB8F1238DB18A1F7F9C1E67 /* Scales.swift */,
+				0C687D490AFB79DC541CEA1D /* TouchSupport.swift */,
 			);
 			path = Engine;
 			sourceTree = "<group>";
@@ -108,6 +115,7 @@
 				059D8C7AAEF120BD8C426438 /* PedalSwitch.swift */,
 				08D7A8E4E1524917F72622FA /* PianoKeyboard.swift */,
 				6AF0832B9BAEF0980660D032 /* ScalePicker.swift */,
+				E42AC01919F3DC198A9EBE24 /* TouchBridge.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -174,6 +182,7 @@
 				28A9CE72FCD98C7C1FA101E1 /* ChordNamerTests.swift */,
 				B75AF6C92FCFA8CEFB216006 /* PedalStateTests.swift */,
 				692D67E4B8A7E08D9049B962 /* ScalesTests.swift */,
+				D8421BDD8830424CB2193C1C /* TouchSupportTests.swift */,
 			);
 			path = macPianoTests;
 			sourceTree = "<group>";
@@ -323,6 +332,8 @@
 				7A44CFF6E9142883E4EAB475 /* ScalePicker.swift in Sources */,
 				A4F6B0A5765C43F27C18CF07 /* Scales.swift in Sources */,
 				4604BBD306921B7AF4830279 /* Settings.swift in Sources */,
+				55EBDC6B7F667EF4A5CFA784 /* TouchBridge.swift in Sources */,
+				C397F9FBE226752DF50C17D6 /* TouchSupport.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -334,6 +345,7 @@
 				95BD8B43F378EBFC0C1570A0 /* ChordNamerTests.swift in Sources */,
 				2C93533D3E2AFFF6A2472CD9 /* PedalStateTests.swift in Sources */,
 				C7BA65691F0F1E1A3154B1AA /* ScalesTests.swift in Sources */,
+				0C17B1D43A410093AF270CB3 /* TouchSupportTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

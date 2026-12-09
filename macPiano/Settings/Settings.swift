@@ -42,6 +42,9 @@ final class AppSettings: ObservableObject {
     @Published var maxRecents = 10 { didSet { d.set(maxRecents, forKey: "s.maxRecents") } }
     @Published var outputDeviceUID = "" { didSet { d.set(outputDeviceUID, forKey: "s.outputDeviceUID") } }
     @Published var midiDisabled: [Int] = [] { didSet { d.set(midiDisabled, forKey: "s.midiDisabled") } }
+    // Touch Mode (macOS 27 direct touch): physically sized keys. touchPrompt: 0 = never asked, 1 = turned on, 2 = "Not Now".
+    @Published var touchMode = false { didSet { d.set(touchMode, forKey: "s.touchMode") } }
+    @Published var touchPrompt = 0 { didSet { d.set(touchPrompt, forKey: "s.touchPrompt") } }
     @Published var scaleID = "" { didSet { d.set(scaleID, forKey: "s.scale") } }   // "" = Off
 
     init() {
@@ -65,6 +68,8 @@ final class AppSettings: ObservableObject {
         if let v = u.object(forKey: "s.maxRecents") as? Int { maxRecents = v }
         if let v = u.string(forKey: "s.outputDeviceUID") { outputDeviceUID = v }
         if let v = u.array(forKey: "s.midiDisabled") as? [Int] { midiDisabled = v }
+        if u.object(forKey: "s.touchMode") != nil { touchMode = u.bool(forKey: "s.touchMode") }
+        if let v = u.object(forKey: "s.touchPrompt") as? Int { touchPrompt = v }
         if let v = u.string(forKey: "s.scale"), Scale.find(v) != nil { scaleID = v }
     }
 }
@@ -72,6 +77,7 @@ final class AppSettings: ObservableObject {
 struct SettingsView: View {
     @ObservedObject var piano: PianoEngine
     @ObservedObject var settings: AppSettings
+    @State private var screensChanged = 0   // bumps when displays change so the Touch Mode row re-checks
 
     var body: some View {
         TabView {
@@ -169,6 +175,15 @@ struct SettingsView: View {
                     }
                 }
             }
+            Section("Touch") {
+                Toggle("Touch Mode", isOn: Binding(get: { settings.touchMode }, set: { settings.touchMode = $0; settings.touchPrompt = $0 ? 1 : 2 }))
+                    .disabled(!TouchSupport.isAvailable)
+                Text(TouchSupport.isAvailable
+                     ? "Bigger keys sized for your fingers: white keys about 23.5 mm wide, so fewer keys fit. Each finger plays its own note."
+                     : "Available when a touch display is connected (macOS 27, for example an iPad used as a Sidecar display).")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
             Section("Troubleshooting") {
                 Button("Reset Input") { piano.panic() }
                 Text("Stops every sounding note, releases the sustain pedal, re-centers pitch bend and clears any held keys. Use it if a note gets stuck. Also in the Help menu (Command-period).")
@@ -177,6 +192,8 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .id(screensChanged)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in screensChanged += 1 }
     }
 
     private var tuningTab: some View {
