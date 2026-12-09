@@ -42,6 +42,22 @@ enum TouchSupport {
 }
 
 extension TouchSupport {
+    // Turns the system's direct-touch gestures (Mission Control swipe up, etc.) off for one window while Touch Mode
+    // is on. NSWindow.disablesDirectTouchSystemGestures is documented public API (macOS 27.3+, "Disables
+    // direct-touch system gestures when this window is visible", Apple Tech Talk "Bring Touch to your Mac app");
+    // the Xcode 27.2 SDK does not declare it yet, so it is reached by its documented name behind a
+    // respondsToSelector check (no-op where it is missing). Replace by the plain property once built with the
+    // 27.3 SDK. Affects touch screens / Sidecar only, never the trackpad. Returns whether the window took it.
+    @discardableResult
+    static func setDirectTouchSystemGesturesDisabled(_ disabled: Bool, on window: NSWindow) -> Bool {
+        guard #available(macOS 27, *) else { return false }
+        guard window.responds(to: NSSelectorFromString("setDisablesDirectTouchSystemGestures:")) else { return false }
+        window.setValue(disabled, forKey: "disablesDirectTouchSystemGestures")
+        return true
+    }
+}
+
+extension TouchSupport {
     private static var askedAboutMouseMode = false
 
     // Touch Mode is on but the keyboard was just played with a mouse or trackpad: offer, once per launch, to go back.
@@ -84,6 +100,7 @@ struct TouchBridge: NSViewRepresentable {
         view.onScreen = onScreen
         view.scrollEnabled = scrollEnabled
         view.onScroll = onScroll
+        view.applySystemGestures()
         view.reportScreen()
     }
 
@@ -94,7 +111,8 @@ final class TouchHostView: NSView {
     var onTouch: (TouchPhase, Int, CGPoint) -> Void = { _, _, _ in }
     var onFirstDirectTouch: (NSWindow?) -> Void = { _ in }
     var onScreen: (CGFloat?) -> Void = { _ in }
-    var scrollEnabled = false
+    var scrollEnabled = false   // Touch Mode on
+    private weak var gestureWindow: NSWindow?
     var onScroll: (ScrollPhase, CGFloat) -> Void = { _, _ in }
     private var scrollMonitor: Any?
     private var trackpadScrolling = false
@@ -116,6 +134,7 @@ final class TouchHostView: NSView {
         }
         observers.append(nc.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in self?.reportScreen() })
         reportScreen()
+        applySystemGestures()
         // Trackpad / Magic Mouse two-finger sideways scroll over the keyboard (Touch Mode only).
         scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
             self?.handleScroll(event) ?? event
@@ -169,7 +188,21 @@ final class TouchHostView: NSView {
         onScroll(.ended, 0)
     }
 
+    // System touch gestures are off for the window only while Touch Mode is on.
+    func applySystemGestures() {
+        if let w = window, scrollEnabled {
+            if TouchSupport.setDirectTouchSystemGesturesDisabled(true, on: w) { gestureWindow = w }
+        } else if let w = gestureWindow {
+            TouchSupport.setDirectTouchSystemGesturesDisabled(false, on: w)
+            gestureWindow = nil
+        }
+    }
+
     func detach() {
+        if let w = gestureWindow {
+            TouchSupport.setDirectTouchSystemGesturesDisabled(false, on: w)
+            gestureWindow = nil
+        }
         if let m = scrollMonitor { NSEvent.removeMonitor(m) }
         scrollMonitor = nil
         for o in observers { NotificationCenter.default.removeObserver(o) }

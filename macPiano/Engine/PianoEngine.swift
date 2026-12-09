@@ -87,6 +87,8 @@ final class PianoEngine: ObservableObject {
     private let debugLog = UserDefaults.standard.bool(forKey: "debug")
     private var mouseNote: Int? = nil
     private var monitor: Any?
+    private var mouseMonitor: Any?
+    private var mouseDownInApp = false   // a mouse button went down in a macPiano window and is still held
     private var bendTimer: Timer?
     private var bendTarget: Double?
     private var lastRawBend = 8192
@@ -162,6 +164,7 @@ final class PianoEngine: ObservableObject {
         setupMIDI()
         startKeyboardCapture()
         startKeyPolling()
+        startFocusWatch()
         setupSettingsObservers()
         NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
             self?.panic(keepLock: true)   // switching apps must not drop the pedal lock
@@ -618,10 +621,14 @@ final class PianoEngine: ObservableObject {
 
     // MARK: Computer keyboard
 
-    // Key events normally arrive through the NSEvent monitor. While a mouse button is held down on a
-    // control, macOS can stop delivering key events to the app, which left notes unplayable or stuck.
-    // So a timer also polls the real key state. Both paths feed handleKeyDown / handleKeyUp, and
-    // downKeys makes sure each press or release is applied only once.
+    // Key events normally arrive through the NSEvent monitor, and only while macPiano owns the keyboard.
+    // While a mouse button is held down on a control, macOS can stop delivering key events to the app, which
+    // left notes unplayable or stuck. So a timer also polls the real key state. The poll reads the physical
+    // keyboard whoever has focus (Spotlight, Raycast, input methods ... keep macPiano active and key), so it
+    // may only START keys while a mouse button pressed inside macPiano is held (KeyInputPolicy); it always
+    // takes RELEASES. Both paths feed handleKeyDown / handleKeyUp, and downKeys makes sure each press or
+    // release is applied only once. Losing key-window status releases every computer-key note
+    // (releaseComputerKeys); MIDI notes and the pedal lock are untouched.
 
     private func log(_ text: String) {
         if !debugLog { return }
@@ -689,6 +696,30 @@ final class PianoEngine: ObservableObject {
         }
     }
 
+    // Tracks mouse buttons pressed inside the app (local monitors only see events delivered to its windows)
+    // and releases the computer-key notes when the piano window stops being key.
+    private func startFocusWatch() {
+        mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .leftMouseUp, .rightMouseUp, .otherMouseUp]) { [weak self] event in
+            switch event.type {
+            case .leftMouseDown, .rightMouseDown, .otherMouseDown: self?.mouseDownInApp = true
+            default: if NSEvent.pressedMouseButtons == 0 { self?.mouseDownInApp = false }
+            }
+            return event
+        }
+        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: nil, queue: .main) { [weak self] note in
+            guard let window = note.object as? NSWindow, window.title == "macPiano" else { return }
+            self?.releaseComputerKeys()
+        }
+    }
+
+    // Releases every note and key function started from the computer keyboard (notes, sustain key, bend keys).
+    func releaseComputerKeys() {
+        if !downKeys.isEmpty { log("release computer keys (window resigned key)") }
+        for code in Array(downKeys) { handleKeyUp(code) }
+        downKeys.removeAll()
+        polledDown.removeAll()
+    }
+
     private func startKeyPolling() {
         let timer = Timer(timeInterval: 1.0 / 100.0, repeats: true) { [weak self] _ in self?.pollKeys() }
         RunLoop.main.add(timer, forMode: .common)
@@ -698,15 +729,17 @@ final class PianoEngine: ObservableObject {
     // A release is only taken from polling for keys that polling has already seen as down, so if the
     // system ever refuses to report key state, polling does nothing and the event monitor still works.
     private func pollKeys() {
-        if keysSuspended() { return }
+        if NSEvent.pressedMouseButtons == 0 { mouseDownInApp = false }
+        let suspended = keysSuspended()
         let flags = CGEventSource.flagsState(.combinedSessionState)
         let modifiersDown = flags.contains(.maskCommand) || flags.contains(.maskControl)
+        let mayStart = KeyInputPolicy.pollMayStart(suspended: suspended, mouseHeldInApp: mouseDownInApp, modifiersDown: modifiersDown)
         for code in KeyMap.tracked {
             if !isActiveKey(code) { continue }
             let down = CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(code))
             if down {
                 if !downKeys.contains(code) {
-                    if modifiersDown { continue }
+                    if !mayStart { continue }
                     log("poll keyDown " + String(code))
                     handleKeyDown(code)
                 }
