@@ -144,9 +144,10 @@ final class ScalesTests: XCTestCase {
         XCTAssertEqual(idxA, idxB)
     }
 
-    // MARK: bebop / jazz scales (Round 54), all in Advanced after Kumoi
-    private let jazz = ["Bebop Major", "Bebop Dominant", "Seventh Flat Five Diminished", "Altered",
-                        "Bebop Dorian", "Bebop Melodic Minor", "Bebop Harmonic Minor"]
+    // MARK: bebop / jazz scales (Rounds 54-55): the six bebop scales sit in Advanced between Diminished and Lydian Dominant; Altered is back after Lydian Dominant
+    private let bebop = ["Bebop Major", "Bebop Dominant", "Seventh Flat Five Diminished",
+                         "Bebop Dorian", "Bebop Melodic Minor", "Bebop Harmonic Minor"]
+    private var jazz: [String] { bebop + ["Altered"] }
 
     func testBebopIntervals() {
         XCTAssertEqual(scale("Bebop Dominant").intervals, [0, 2, 4, 5, 7, 9, 10, 11])
@@ -158,9 +159,14 @@ final class ScalesTests: XCTestCase {
         XCTAssertEqual(scale("Altered").intervals, [0, 1, 3, 4, 6, 8, 10])
     }
 
-    func testJazzScalesAreAdvancedAtTheEndInOrder() {
-        XCTAssertEqual(Array(Scale.scales(in: .advanced).suffix(7)).map { $0.name }, jazz)
-        XCTAssertEqual(Scale.scales(in: .advanced).dropLast(7).last?.name, "Kumoi")
+    func testBebopBlockSitsBetweenDiminishedAndLydianDominant() {
+        let names = Scale.scales(in: .advanced).map { $0.name }
+        let i = names.firstIndex(of: "Diminished (half-whole)")!
+        XCTAssertEqual(Array(names[(i + 1)...(i + 6)]), bebop)
+        XCTAssertEqual(names[i + 7], "Lydian Dominant")
+        XCTAssertEqual(names[i + 8], "Altered")
+        XCTAssertEqual(names[i + 9], "Phrygian Dominant (Freygish, Hijaz)")
+        XCTAssertEqual(names.last, "Kumoi")
         // Major and Minor are exactly as before Round 54
         XCTAssertEqual(Scale.scales(in: .major).count, 5)
         XCTAssertEqual(Scale.scales(in: .minor).count, 8)
@@ -175,7 +181,7 @@ final class ScalesTests: XCTestCase {
         for q in ["jazz", "JAZZ", "Jazz"] {
             XCTAssertEqual(Set(Scale.all.filter { $0.matches(q) }.map { $0.name }), Set(jazz), q)
         }
-        XCTAssertEqual(Set(Scale.all.filter { $0.matches("bebop") }.map { $0.name }), Set(jazz).subtracting(["Altered"]))
+        XCTAssertEqual(Scale.all.filter { $0.matches("bebop") }.map { $0.name }, bebop)
         XCTAssertEqual(Scale.all.filter { $0.matches("super locrian") }.map { $0.name }, ["Altered"])
         XCTAssertEqual(Scale.all.filter { $0.matches("bebop minor") }.map { $0.name }, ["Bebop Dorian"])
         XCTAssertEqual(Scale.all.filter { $0.matches("bebop natural minor") }.map { $0.name }, ["Bebop Harmonic Minor"])
