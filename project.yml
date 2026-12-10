@@ -43,6 +43,10 @@ targets:
           N=$(( $(cat "$F" 2>/dev/null || echo 12) + 1 ))
           echo "$N" > "$F"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $N" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"
+          # Pre-release label (Config/Version.xcconfig MACPIANO_PRERELEASE, e.g. RC1; empty = final release). Xcode cannot
+          # generate custom Info.plist keys, so it is written here. CFBundleShortVersionString stays numeric.
+          /usr/libexec/PlistBuddy -c "Delete :MacPianoPrerelease" "$TARGET_BUILD_DIR/$INFOPLIST_PATH" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :MacPianoPrerelease string ${MACPIANO_PRERELEASE:-}" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"
           # Changing the plist invalidates the signature if the CodeSign step already ran, so sign the bundle again (ad-hoc).
           codesign --force --sign - --preserve-metadata=entitlements,flags "$TARGET_BUILD_DIR/$WRAPPER_NAME"
           echo "$N" > "$DERIVED_FILE_DIR/build-number.stamp"

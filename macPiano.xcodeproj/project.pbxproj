@@ -17,18 +17,23 @@
 		2CF0AE249143B229719F231A /* PianoKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D7A8E4E1524917F72622FA /* PianoKeyboard.swift */; };
 		388A7B80965C49020A06F08D /* ModeSwitchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CE48B581DEEB48624F8CB30 /* ModeSwitchTests.swift */; };
 		3C1284414C997B8F566E651B /* PedalSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 059D8C7AAEF120BD8C426438 /* PedalSwitch.swift */; };
+		458ACD1F1BEED0695AB9F313 /* ExperimentalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70DE700E4A7988B9F13EFEF /* ExperimentalTests.swift */; };
 		4604B74D11D28E376F8C6749 /* KeyStepper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A9C5CD34F69279372B01790 /* KeyStepper.swift */; };
 		4604BBD306921B7AF4830279 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44C6BEFC86EA17D467B84AB5 /* Settings.swift */; };
 		4C6EC2D4B0311E26FA6224A1 /* NoteNames.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62BDFAFA6A56CFBE2437B428 /* NoteNames.swift */; };
+		54321477ADAAB2830F41F9BD /* UpdateWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EF5978F98CCC87909870328 /* UpdateWindow.swift */; };
 		55EBDC6B7F667EF4A5CFA784 /* TouchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = E42AC01919F3DC198A9EBE24 /* TouchBridge.swift */; };
 		67471D1B8608F1ED4798D016 /* PianoEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A828413F3A746DCFED973C /* PianoEngine.swift */; };
+		6B0383472BDB5FFD5C7A03BA /* UpdatesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1D8F00AF8801C216A4D073 /* UpdatesTests.swift */; };
 		6BB317739E984D22EDA2075F /* Chords.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2F2BF03F2B0620958F2073 /* Chords.swift */; };
 		7A44CFF6E9142883E4EAB475 /* ScalePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AF0832B9BAEF0980660D032 /* ScalePicker.swift */; };
 		841FC00B112E8947EA250D41 /* ModeSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9301C41198B3DD0DA384F31 /* ModeSwitch.swift */; };
 		8894AB0C190FE1469B5FBEFB /* BankReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C4959FB035EAFB4FC2B8E79 /* BankReaderTests.swift */; };
+		8D0A8BA23A9F10F52CDF5FE7 /* Updates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F80134F908573070C037ED4 /* Updates.swift */; };
 		95BD8B43F378EBFC0C1570A0 /* ChordNamerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A9CE72FCD98C7C1FA101E1 /* ChordNamerTests.swift */; };
 		97E102B052A2E0924B60D3B2 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BC8D36BE1E69ABDFF75E9DB /* ContentView.swift */; };
 		A4F6B0A5765C43F27C18CF07 /* Scales.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AB8F1238DB18A1F7F9C1E67 /* Scales.swift */; };
+		BA37357E3CC4C430CA3186C9 /* ExperimentalFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5163BE4872077A64820BC3 /* ExperimentalFlags.swift */; };
 		C201702FB85247DB6B4ED561 /* InstrumentPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 964321DD10EC2165657C219E /* InstrumentPicker.swift */; };
 		C397F9FBE226752DF50C17D6 /* TouchSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C687D490AFB79DC541CEA1D /* TouchSupport.swift */; };
 		C7BA65691F0F1E1A3154B1AA /* ScalesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 692D67E4B8A7E08D9049B962 /* ScalesTests.swift */; };
@@ -36,6 +41,7 @@
 		CB7C54AD12C3CF027AA6E83A /* KeyInputPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E97542B1FC1691949819548 /* KeyInputPolicy.swift */; };
 		CD47C3968B7DE6F00ADD0DFB /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23731426B8D7865DA66219BC /* Controls.swift */; };
 		D7BB7096F01BCEA484A652D6 /* KeyMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFE1D41DE670BDC9B5B94A43 /* KeyMap.swift */; };
+		DC446589D80A9A055494757D /* VelocityPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5EAAC60A2655AF8C088EE0F /* VelocityPolicy.swift */; };
 		F5745AC1CE045508F86E6BB3 /* MacPianoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F9324B85A40A9442A52AB97 /* MacPianoApp.swift */; };
 		F5DCC7D3A860653B30DA9116 /* Icon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 483061DB34863A833EBAD2FD /* Icon.icon */; };
 /* End PBXBuildFile section */
@@ -66,25 +72,31 @@
 		42D5C22875108311E7ADAE16 /* Keys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keys.swift; sourceTree = "<group>"; };
 		44C6BEFC86EA17D467B84AB5 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		483061DB34863A833EBAD2FD /* Icon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = Icon.icon; sourceTree = "<group>"; };
+		4C1D8F00AF8801C216A4D073 /* UpdatesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatesTests.swift; sourceTree = "<group>"; };
 		62BDFAFA6A56CFBE2437B428 /* NoteNames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteNames.swift; sourceTree = "<group>"; };
 		692D67E4B8A7E08D9049B962 /* ScalesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScalesTests.swift; sourceTree = "<group>"; };
 		6AF0832B9BAEF0980660D032 /* ScalePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScalePicker.swift; sourceTree = "<group>"; };
+		6EF5978F98CCC87909870328 /* UpdateWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateWindow.swift; sourceTree = "<group>"; };
 		6F9324B85A40A9442A52AB97 /* MacPianoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacPianoApp.swift; sourceTree = "<group>"; };
 		73ADF273077E575048D43AE3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7E5163BE4872077A64820BC3 /* ExperimentalFlags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentalFlags.swift; sourceTree = "<group>"; };
 		8E97542B1FC1691949819548 /* KeyInputPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyInputPolicy.swift; sourceTree = "<group>"; };
 		964321DD10EC2165657C219E /* InstrumentPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstrumentPicker.swift; sourceTree = "<group>"; };
 		9E4F70C39E933469DABCF7A4 /* KeyInputPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyInputPolicyTests.swift; sourceTree = "<group>"; };
+		9F80134F908573070C037ED4 /* Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updates.swift; sourceTree = "<group>"; };
 		A61814E5E9FCAD3947AF67CE /* LogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoView.swift; sourceTree = "<group>"; };
 		B75AF6C92FCFA8CEFB216006 /* PedalStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PedalStateTests.swift; sourceTree = "<group>"; };
 		B9301C41198B3DD0DA384F31 /* ModeSwitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeSwitch.swift; sourceTree = "<group>"; };
 		BFE1D41DE670BDC9B5B94A43 /* KeyMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyMap.swift; sourceTree = "<group>"; };
 		CE2F2BF03F2B0620958F2073 /* Chords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chords.swift; sourceTree = "<group>"; };
+		D5EAAC60A2655AF8C088EE0F /* VelocityPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VelocityPolicy.swift; sourceTree = "<group>"; };
 		D676D703BD461EB10C771257 /* macPiano.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = macPiano.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D8421BDD8830424CB2193C1C /* TouchSupportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchSupportTests.swift; sourceTree = "<group>"; };
 		DBEEB335F253D6855E944F45 /* BankReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankReader.swift; sourceTree = "<group>"; };
 		E42AC01919F3DC198A9EBE24 /* TouchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchBridge.swift; sourceTree = "<group>"; };
 		E7A828413F3A746DCFED973C /* PianoEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PianoEngine.swift; sourceTree = "<group>"; };
 		E7B1C47F2114242E8EC73456 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
+		F70DE700E4A7988B9F13EFEF /* ExperimentalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentalTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -101,6 +113,7 @@
 			children = (
 				DBEEB335F253D6855E944F45 /* BankReader.swift */,
 				CE2F2BF03F2B0620958F2073 /* Chords.swift */,
+				7E5163BE4872077A64820BC3 /* ExperimentalFlags.swift */,
 				8E97542B1FC1691949819548 /* KeyInputPolicy.swift */,
 				BFE1D41DE670BDC9B5B94A43 /* KeyMap.swift */,
 				B9301C41198B3DD0DA384F31 /* ModeSwitch.swift */,
@@ -108,6 +121,8 @@
 				E7A828413F3A746DCFED973C /* PianoEngine.swift */,
 				2AB8F1238DB18A1F7F9C1E67 /* Scales.swift */,
 				0C687D490AFB79DC541CEA1D /* TouchSupport.swift */,
+				9F80134F908573070C037ED4 /* Updates.swift */,
+				D5EAAC60A2655AF8C088EE0F /* VelocityPolicy.swift */,
 			);
 			path = Engine;
 			sourceTree = "<group>";
@@ -126,6 +141,7 @@
 				08D7A8E4E1524917F72622FA /* PianoKeyboard.swift */,
 				6AF0832B9BAEF0980660D032 /* ScalePicker.swift */,
 				E42AC01919F3DC198A9EBE24 /* TouchBridge.swift */,
+				6EF5978F98CCC87909870328 /* UpdateWindow.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -190,11 +206,13 @@
 			children = (
 				2C4959FB035EAFB4FC2B8E79 /* BankReaderTests.swift */,
 				28A9CE72FCD98C7C1FA101E1 /* ChordNamerTests.swift */,
+				F70DE700E4A7988B9F13EFEF /* ExperimentalTests.swift */,
 				9E4F70C39E933469DABCF7A4 /* KeyInputPolicyTests.swift */,
 				3CE48B581DEEB48624F8CB30 /* ModeSwitchTests.swift */,
 				B75AF6C92FCFA8CEFB216006 /* PedalStateTests.swift */,
 				692D67E4B8A7E08D9049B962 /* ScalesTests.swift */,
 				D8421BDD8830424CB2193C1C /* TouchSupportTests.swift */,
+				4C1D8F00AF8801C216A4D073 /* UpdatesTests.swift */,
 			);
 			path = macPianoTests;
 			sourceTree = "<group>";
@@ -317,7 +335,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Build number +1 on every build. The counter lives in Config/build-number (not in git).\nF=\"$SRCROOT/Config/build-number\"\nN=$(( $(cat \"$F\" 2>/dev/null || echo 12) + 1 ))\necho \"$N\" > \"$F\"\n/usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $N\" \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\n# Changing the plist invalidates the signature if the CodeSign step already ran, so sign the bundle again (ad-hoc).\ncodesign --force --sign - --preserve-metadata=entitlements,flags \"$TARGET_BUILD_DIR/$WRAPPER_NAME\"\necho \"$N\" > \"$DERIVED_FILE_DIR/build-number.stamp\"\n";
+			shellScript = "# Build number +1 on every build. The counter lives in Config/build-number (not in git).\nF=\"$SRCROOT/Config/build-number\"\nN=$(( $(cat \"$F\" 2>/dev/null || echo 12) + 1 ))\necho \"$N\" > \"$F\"\n/usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $N\" \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\n# Pre-release label (Config/Version.xcconfig MACPIANO_PRERELEASE, e.g. RC1; empty = final release). Xcode cannot\n# generate custom Info.plist keys, so it is written here. CFBundleShortVersionString stays numeric.\n/usr/libexec/PlistBuddy -c \"Delete :MacPianoPrerelease\" \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add :MacPianoPrerelease string ${MACPIANO_PRERELEASE:-}\" \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\n# Changing the plist invalidates the signature if the CodeSign step already ran, so sign the bundle again (ad-hoc).\ncodesign --force --sign - --preserve-metadata=entitlements,flags \"$TARGET_BUILD_DIR/$WRAPPER_NAME\"\necho \"$N\" > \"$DERIVED_FILE_DIR/build-number.stamp\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -331,6 +349,7 @@
 				6BB317739E984D22EDA2075F /* Chords.swift in Sources */,
 				97E102B052A2E0924B60D3B2 /* ContentView.swift in Sources */,
 				CD47C3968B7DE6F00ADD0DFB /* Controls.swift in Sources */,
+				BA37357E3CC4C430CA3186C9 /* ExperimentalFlags.swift in Sources */,
 				C201702FB85247DB6B4ED561 /* InstrumentPicker.swift in Sources */,
 				CB7C54AD12C3CF027AA6E83A /* KeyInputPolicy.swift in Sources */,
 				D7BB7096F01BCEA484A652D6 /* KeyMap.swift in Sources */,
@@ -348,6 +367,9 @@
 				4604BBD306921B7AF4830279 /* Settings.swift in Sources */,
 				55EBDC6B7F667EF4A5CFA784 /* TouchBridge.swift in Sources */,
 				C397F9FBE226752DF50C17D6 /* TouchSupport.swift in Sources */,
+				54321477ADAAB2830F41F9BD /* UpdateWindow.swift in Sources */,
+				8D0A8BA23A9F10F52CDF5FE7 /* Updates.swift in Sources */,
+				DC446589D80A9A055494757D /* VelocityPolicy.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -357,11 +379,13 @@
 			files = (
 				8894AB0C190FE1469B5FBEFB /* BankReaderTests.swift in Sources */,
 				95BD8B43F378EBFC0C1570A0 /* ChordNamerTests.swift in Sources */,
+				458ACD1F1BEED0695AB9F313 /* ExperimentalTests.swift in Sources */,
 				01AB31B69AB73DB11B8C5ADB /* KeyInputPolicyTests.swift in Sources */,
 				388A7B80965C49020A06F08D /* ModeSwitchTests.swift in Sources */,
 				2C93533D3E2AFFF6A2472CD9 /* PedalStateTests.swift in Sources */,
 				C7BA65691F0F1E1A3154B1AA /* ScalesTests.swift in Sources */,
 				0C17B1D43A410093AF270CB3 /* TouchSupportTests.swift in Sources */,
+				6B0383472BDB5FFD5C7A03BA /* UpdatesTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

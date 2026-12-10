@@ -4,6 +4,7 @@ import AppKit
 @main
 struct MacPianoApp: App {
     @StateObject private var piano = PianoEngine()
+    @StateObject private var updates = UpdateChecker.shared
     @Environment(\.openWindow) private var openWindow
 
     init() {
@@ -31,6 +32,8 @@ struct MacPianoApp: App {
                     openWindow(id: "about")
                     NSApp.activate(ignoringOtherApps: true)
                 }
+                Button("Check for Updates…") { updates.check() }
+                    .disabled(updates.isChecking)
             }
             CommandGroup(replacing: .help) {
                 Button("Reset Input") { piano.panic() }
