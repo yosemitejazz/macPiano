@@ -78,10 +78,7 @@ struct Scale: Identifiable, Equatable {
         Scale("Whole Tone", [0, 2, 4, 6, 8, 10], .advanced),
         Scale("Diminished (whole-half)", [0, 2, 3, 5, 6, 8, 9, 11], .advanced),
         Scale("Diminished (half-whole)", [0, 1, 3, 4, 6, 7, 9, 10], .advanced),
-        Scale("Bebop Dominant", [0, 2, 4, 5, 7, 9, 10, 11], .advanced),
-        Scale("Bebop Major", [0, 2, 4, 5, 7, 8, 9, 11], .advanced),
         Scale("Lydian Dominant", [0, 2, 4, 6, 7, 9, 10], .advanced),
-        Scale("Altered", [0, 1, 3, 4, 6, 8, 10], .advanced),
         Scale("Phrygian Dominant (Freygish, Hijaz)", [0, 1, 4, 5, 7, 8, 10], .advanced),
         Scale("Hungarian Minor", [0, 2, 3, 6, 7, 8, 11], .advanced),
         Scale("Hungarian Major", [0, 3, 4, 6, 7, 9, 10], .advanced),
@@ -97,7 +94,17 @@ struct Scale: Identifiable, Equatable {
         Scale("In Sen", [0, 1, 5, 7, 10], .advanced),
         Scale("Iwato", [0, 1, 5, 6, 10], .advanced),
         Scale("Yo", [0, 2, 5, 7, 9], .advanced),
-        Scale("Kumoi", [0, 2, 3, 7, 9], .advanced)
+        Scale("Kumoi", [0, 2, 3, 7, 9], .advanced),
+        // Jazz (Round 54): every one carries the search tag "jazz"; ids of Bebop Major / Bebop Dominant / Altered are unchanged
+        Scale("Bebop Major", [0, 2, 4, 5, 7, 8, 9, 11], .advanced, aliases: ["jazz"]),
+        Scale("Bebop Dominant", [0, 2, 4, 5, 7, 9, 10, 11], .advanced, aliases: ["jazz"]),
+        Scale("Seventh Flat Five Diminished", [0, 2, 4, 5, 6, 8, 10, 11], .advanced,
+              aliases: ["jazz", "bebop", "dominant seventh flat five diminished"]),
+        Scale("Altered", [0, 1, 3, 4, 6, 8, 10], .advanced,
+              aliases: ["jazz", "super locrian", "altered dominant", "diminished whole tone"]),
+        Scale("Bebop Dorian", [0, 2, 3, 4, 5, 7, 9, 10], .advanced, aliases: ["jazz", "bebop minor"]),
+        Scale("Bebop Melodic Minor", [0, 2, 3, 5, 7, 8, 9, 11], .advanced, aliases: ["jazz"]),
+        Scale("Bebop Harmonic Minor", [0, 2, 3, 5, 7, 8, 10, 11], .advanced, aliases: ["jazz", "bebop natural minor"])
     ]
 
     static func find(_ id: String) -> Scale? {

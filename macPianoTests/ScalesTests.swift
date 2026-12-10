@@ -86,7 +86,7 @@ final class ScalesTests: XCTestCase {
                        ["Major (Ionian)", "Mixolydian", "Lydian", "Major Pentatonic", "Major Blues"])
         XCTAssertEqual(Scale.scales(in: .minor).map { $0.name },
                        ["Minor (Aeolian)", "Dorian", "Phrygian", "Locrian", "Melodic Minor", "Harmonic Minor", "Minor Pentatonic", "Minor Blues"])
-        XCTAssertEqual(Scale.all.filter { $0.matches("natural") }.map { $0.name }, ["Minor (Aeolian)"])
+        XCTAssertEqual(Scale.all.filter { $0.matches("natural") }.map { $0.name }, ["Minor (Aeolian)", "Bebop Harmonic Minor"])   // the latter through its alias "bebop natural minor"
         XCTAssertTrue(Scale.all.contains { $0.matches("aeolian") })
     }
 
@@ -142,5 +142,54 @@ final class ScalesTests: XCTestCase {
         let idxA = a.firstIndex(of: 60)!
         let idxB = b.firstIndex(of: 72)!
         XCTAssertEqual(idxA, idxB)
+    }
+
+    // MARK: bebop / jazz scales (Round 54), all in Advanced after Kumoi
+    private let jazz = ["Bebop Major", "Bebop Dominant", "Seventh Flat Five Diminished", "Altered",
+                        "Bebop Dorian", "Bebop Melodic Minor", "Bebop Harmonic Minor"]
+
+    func testBebopIntervals() {
+        XCTAssertEqual(scale("Bebop Dominant").intervals, [0, 2, 4, 5, 7, 9, 10, 11])
+        XCTAssertEqual(scale("Bebop Major").intervals, [0, 2, 4, 5, 7, 8, 9, 11])
+        XCTAssertEqual(scale("Bebop Melodic Minor").intervals, [0, 2, 3, 5, 7, 8, 9, 11])
+        XCTAssertEqual(scale("Bebop Harmonic Minor").intervals, [0, 2, 3, 5, 7, 8, 10, 11])
+        XCTAssertEqual(scale("Bebop Dorian").intervals, [0, 2, 3, 4, 5, 7, 9, 10])   // 1 2 b3 3 4 5 6 b7
+        XCTAssertEqual(scale("Seventh Flat Five Diminished").intervals, [0, 2, 4, 5, 6, 8, 10, 11])
+        XCTAssertEqual(scale("Altered").intervals, [0, 1, 3, 4, 6, 8, 10])
+    }
+
+    func testJazzScalesAreAdvancedAtTheEndInOrder() {
+        XCTAssertEqual(Array(Scale.scales(in: .advanced).suffix(7)).map { $0.name }, jazz)
+        XCTAssertEqual(Scale.scales(in: .advanced).dropLast(7).last?.name, "Kumoi")
+        // Major and Minor are exactly as before Round 54
+        XCTAssertEqual(Scale.scales(in: .major).count, 5)
+        XCTAssertEqual(Scale.scales(in: .minor).count, 8)
+        for n in jazz { XCTAssertEqual(scale(n).group, .advanced, n) }
+        // ids of scales that already existed keep working
+        XCTAssertEqual(Scale.find("bebop-dominant")?.name, "Bebop Dominant")
+        XCTAssertEqual(Scale.find("bebop-major")?.name, "Bebop Major")
+        XCTAssertEqual(Scale.find("altered")?.name, "Altered")
+    }
+
+    func testJazzSearchFindsExactlyTheSeven() {
+        for q in ["jazz", "JAZZ", "Jazz"] {
+            XCTAssertEqual(Set(Scale.all.filter { $0.matches(q) }.map { $0.name }), Set(jazz), q)
+        }
+        XCTAssertEqual(Set(Scale.all.filter { $0.matches("bebop") }.map { $0.name }), Set(jazz).subtracting(["Altered"]))
+        XCTAssertEqual(Scale.all.filter { $0.matches("super locrian") }.map { $0.name }, ["Altered"])
+        XCTAssertEqual(Scale.all.filter { $0.matches("bebop minor") }.map { $0.name }, ["Bebop Dorian"])
+        XCTAssertEqual(Scale.all.filter { $0.matches("bebop natural minor") }.map { $0.name }, ["Bebop Harmonic Minor"])
+    }
+
+    func testEightNoteScalesMapToTheWhiteRow() {
+        for n in jazz where scale(n).intervals.count >= 7 {
+            let s = scale(n)
+            XCTAssertEqual(row(s), (0..<11).map { s.offset(step: $0) }, n)
+            let keys = s.keyboardNotes(displayStart: 36)
+            XCTAssertEqual(keys.count, 5 * s.intervals.count + 1, n)
+            XCTAssertEqual(keys.filter { $0 % 12 == 0 }.count, 6, n)
+            XCTAssertEqual(keys.compactMap { s.letterIndex(for: $0, base: 60) }, Array(0..<11), n)
+        }
+        XCTAssertEqual(row(scale("Bebop Dominant")), [0, 2, 4, 5, 7, 9, 10, 11, 12, 14, 16])
     }
 }
