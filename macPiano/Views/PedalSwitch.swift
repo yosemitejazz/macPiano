@@ -48,6 +48,7 @@ struct LockSwitch: View {
     private var pillRadius: CGFloat { trackRadius - inset }   // concentric: 6
     private var travel: CGFloat { trackWidth - 2 * inset - pillWidth }
     private let spring = Animation.spring(response: 0.3, dampingFraction: 0.8)
+    private let colorFade = Animation.easeInOut(duration: 0.15)   // pill colour changes (momentary hold, lock, window activation)
 
     private var track: Color {
         Color(nsColor: NSColor(name: nil) { a in
@@ -112,13 +113,20 @@ struct LockSwitch: View {
                 .offset(x: inset)
                 .transaction { $0.animation = nil }
 
+            // Implicit animations are scoped (Round 50). On the whole switch they also animated the switch's own layout:
+            // at launch `inactive` flips while the window is first laid out, so the track, pill and padlocks glided in
+            // from another position. Any `.animation(_, value: inactive)` on a view that has geometry does that (also on
+            // the fill and the label alone), so the colour fades use the body form, which animates only the colour
+            // modifier inside it, never position; the move on the pill reacts to `locked` only (unchanged at launch).
             ZStack {
                 RoundedRectangle(cornerRadius: pillRadius, style: .continuous)
-                    .fill(accent ? accentFill : pill)
-                Text(title).font(.system(size: 13.5)).foregroundColor(accent && !inactive ? .white : .primary)
+                    .animation(colorFade) { $0.foregroundStyle(accent ? accentFill : pill) }
+                Text(title).font(.system(size: 13.5))
+                    .animation(colorFade) { $0.foregroundColor(accent && !inactive ? .white : .primary) }
             }
             .frame(width: pillWidth, height: trackHeight - 2 * inset)
             .offset(x: inset + offset)
+            .animation(spring, value: locked)
             .gesture(pillGesture)
             .accessibilityLabel(buttonLabel)
             .accessibilityAddTraits(.isButton)
@@ -128,9 +136,6 @@ struct LockSwitch: View {
         .frame(width: trackWidth, height: trackHeight)
         .contentShape(Rectangle())
         .onTapGesture { setLock(!locked) }
-        .animation(spring, value: locked)
-        .animation(.easeInOut(duration: 0.15), value: accent)
-        .animation(.easeInOut(duration: 0.2), value: inactive)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(lockLabel)
         .accessibilityValue(locked ? onWord : offWord)
