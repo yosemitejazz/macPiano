@@ -90,6 +90,8 @@ struct SettingsView: View {
     @ObservedObject var piano: PianoEngine
     @ObservedObject var settings: AppSettings
     @ObservedObject private var flags = ExperimentalFlags.shared
+    @State private var showExperimental = ExperimentalFlags.shared.unlocked
+    @State private var settingsWindow: NSWindow?
     @State private var screensChanged = 0   // bumps when displays change so the Touch Mode row re-checks
 
     var body: some View {
@@ -99,11 +101,18 @@ struct SettingsView: View {
             tuningTab.tabItem { Label("Tuning", systemImage: "tuningfork") }
             appearanceTab.tabItem { Label("Appearance", systemImage: "paintbrush") }
             // Hidden until the About window has been opened once; appears live if Settings is already open.
-            if flags.unlocked {
-                experimentalTab.tabItem { Label("Experimental", systemImage: "flask") }
+            if showExperimental {
+                experimentalTab.tabItem { Label("Experimental", systemImage: SymbolCatalog.experimentalTabSymbol) }
             }
         }
         .frame(width: 540, height: 440)
+        .background(WindowReader { settingsWindow = $0 })
+        // Add the Experimental tab only while the Settings window is on screen: a tab added to a window that is
+        // closed shows as an empty toolbar square until relaunch. A closed window picks it up when it is shown again.
+        .onReceive(flags.$unlocked) { if $0, settingsWindow?.isVisible == true { showExperimental = true } }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+            if let w = note.object as? NSWindow, w === settingsWindow { showExperimental = flags.unlocked }
+        }
         .onAppear { piano.refreshOutputDevices() }
     }
 
@@ -276,7 +285,7 @@ struct SettingsView: View {
         .formStyle(.grouped)
     }
 
-    // Experimental feature flags, grouped by category (each category headed by an SF Symbol). All off by default.
+    // Experimental feature flags, grouped by category (plain headers). All off by default.
     private var experimentalTab: some View {
         Form {
             Section {
@@ -295,14 +304,68 @@ struct SettingsView: View {
                                 Text(flag.unavailableReason ?? flag.summary)
                                     .font(.caption)
                                     .foregroundColor(.secondary)
+                                if flag == .logoSymbol && flags.isOn(.logoSymbol) { LogoSymbolPicker() }
                             }
                         }
                     } header: {
-                        Label(category.title, systemImage: category.symbol)
+                        Text(category.title)
                     }
                 }
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+// Hands the hosting NSWindow of a SwiftUI view to a closure.
+struct WindowReader: NSViewRepresentable {
+    let onWindow: (NSWindow?) -> Void
+    func makeNSView(context: Context) -> NSView {
+        let v = NSView()
+        DispatchQueue.main.async { onWindow(v.window) }
+        return v
+    }
+    func updateNSView(_ v: NSView, context: Context) {
+        DispatchQueue.main.async { onWindow(v.window) }
+    }
+}
+
+// Experimental: choose the SF Symbol that replaces the logo: a categorized menu, or any symbol name typed in.
+struct LogoSymbolPicker: View {
+    @ObservedObject private var flags = ExperimentalFlags.shared
+    @State private var typed = ""
+    @State private var invalid = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Menu {
+                    ForEach(SymbolCatalog.categories) { category in
+                        Menu(category.title) {
+                            ForEach(category.symbols.filter(SymbolCatalog.isValid), id: \.self) { name in
+                                Button { flags.setLogoSymbol(name); typed = ""; invalid = false } label: {
+                                    Label(name, systemImage: name)
+                                }
+                            }
+                        }
+                    }
+                } label: {
+                    Label(flags.logoSymbolName, systemImage: flags.logoSymbolName)
+                }
+                .fixedSize()
+                TextField("Symbol name", text: $typed, prompt: Text("Or type a symbol name"))
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled()
+                    .onSubmit {
+                        if flags.setLogoSymbol(typed) { typed = ""; invalid = false } else { invalid = !typed.isEmpty }
+                    }
+                    .onChange(of: typed) { _, _ in invalid = false }
+            }
+            if invalid {
+                Text("There is no SF Symbol with that name.").font(.caption).foregroundColor(.secondary)
+            }
+        }
+        .padding(.top, 4)
     }
 }

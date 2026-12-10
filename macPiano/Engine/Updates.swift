@@ -147,6 +147,16 @@ enum UpdateError: LocalizedError, Equatable {
     }
 }
 
+// The 'Include Beta Releases' menu choice. Until the user picks, it follows the running build: ON for a pre-release
+// (RC1), OFF for a final release. After that the saved choice sticks.
+enum BetaPreference {
+    static let key = "s.includeBetaReleases"
+    static func isOn(defaults: UserDefaults = .standard, runningIsPrerelease: Bool = AppVersion.isBeta) -> Bool {
+        defaults.object(forKey: key) == nil ? runningIsPrerelease : defaults.bool(forKey: key)
+    }
+    static func set(_ on: Bool, defaults: UserDefaults = .standard) { defaults.set(on, forKey: key) }
+}
+
 enum UpdateLogic {
     static let releasesURL = URL(string: "https://api.github.com/repos/yosemitejazz/macPiano/releases?per_page=30")!
 
@@ -160,12 +170,13 @@ enum UpdateLogic {
     }
 
     // The newest release that is newer than `current`, or nil if the app is up to date.
-    // A running pre-release also considers pre-releases; a final release ignores them. Drafts and unparsable tags are skipped.
-    static func newest(in releases: [GitHubRelease], than current: AppVersion) -> GitHubRelease? {
+    // includeBeta ON considers pre-releases and finals; OFF considers finals only (a running pre-release is then only
+    // offered a newer final, e.g. 1.0.0 > 1.0.0-rc1). Drafts and unparsable tags are skipped.
+    static func newest(in releases: [GitHubRelease], than current: AppVersion, includeBeta: Bool) -> GitHubRelease? {
         var best: (GitHubRelease, AppVersion)?
         for r in releases where !r.draft {
             guard let v = r.version else { continue }
-            if !current.isPrerelease && (r.prerelease || v.isPrerelease) { continue }
+            if !includeBeta && (r.prerelease || v.isPrerelease) { continue }
             if best == nil || v > best!.1 { best = (r, v) }
         }
         guard let (release, version) = best, version > current else { return nil }

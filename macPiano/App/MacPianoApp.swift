@@ -34,6 +34,7 @@ struct MacPianoApp: App {
                 }
                 Button("Check for Updates…") { updates.check() }
                     .disabled(updates.isChecking)
+                Toggle("Include Beta Releases", isOn: $updates.includeBeta)
             }
             CommandGroup(replacing: .help) {
                 Button("Reset Input") { piano.panic() }

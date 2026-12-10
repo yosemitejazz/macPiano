@@ -52,25 +52,52 @@ final class UpdatesTests: XCTestCase {
         try UpdateLogic.releases(status: 200, rateLimitRemaining: "50", data: Data(fixture.utf8))
     }
 
-    func testSelectionForPrereleaseApp() throws {
-        // Running RC1: the final 1.0.0 is the newest (RC2 < 1.0.0), drafts and junk tags are skipped.
-        let r = UpdateLogic.newest(in: try releases(), than: v("1.0.0-rc1"))
+    func testSelectionForPrereleaseAppWithBeta() throws {
+        // Running RC1, betas included: the final 1.0.0 is the newest (RC2 < 1.0.0), drafts and junk tags are skipped.
+        let r = UpdateLogic.newest(in: try releases(), than: v("1.0.0-rc1"), includeBeta: true)
         XCTAssertEqual(r?.tagName, "v1.0.0")
         // Without the final release, RC2 wins over RC1.
         let onlyPre = try releases().filter { $0.prerelease }
-        XCTAssertEqual(UpdateLogic.newest(in: onlyPre, than: v("1.0.0-rc1"))?.tagName, "v1.0.0-rc2")
-        XCTAssertNil(UpdateLogic.newest(in: onlyPre, than: v("1.0.0-rc2")))
+        XCTAssertEqual(UpdateLogic.newest(in: onlyPre, than: v("1.0.0-rc1"), includeBeta: true)?.tagName, "v1.0.0-rc2")
+        XCTAssertNil(UpdateLogic.newest(in: onlyPre, than: v("1.0.0-rc2"), includeBeta: true))
     }
 
-    func testSelectionForFinalAppIgnoresPrereleases() throws {
+    func testBetaOffOffersOnlyFinals() throws {
+        let all = try releases()
+        let onlyPre = all.filter { $0.prerelease }
+        // Running RC1 with betas off: RC2 is not offered, the newer final 1.0.0 is.
+        XCTAssertNil(UpdateLogic.newest(in: onlyPre, than: v("1.0.0-rc1"), includeBeta: false))
+        XCTAssertEqual(UpdateLogic.newest(in: all, than: v("1.0.0-rc1"), includeBeta: false)?.tagName, "v1.0.0")
+        // A release flagged prerelease on GitHub is skipped even when its tag looks final.
+        let flagged = try UpdateLogic.releases(status: 200, rateLimitRemaining: nil, data: Data(
+            #"[{"tag_name":"v1.1.0","name":"","body":null,"draft":false,"prerelease":true,"html_url":"https://x.y","assets":[]}]"#.utf8))
+        XCTAssertNil(UpdateLogic.newest(in: flagged, than: v("1.0.0"), includeBeta: false))
+        XCTAssertEqual(UpdateLogic.newest(in: flagged, than: v("1.0.0"), includeBeta: true)?.tagName, "v1.1.0")
+    }
+
+    func testSelectionForFinalApp() throws {
         let onlyPre = try releases().filter { $0.prerelease }
-        XCTAssertNil(UpdateLogic.newest(in: onlyPre, than: v("0.9.0")))
-        XCTAssertNil(UpdateLogic.newest(in: try releases(), than: v("1.0.0")))   // 1.0.1 is a draft
+        XCTAssertNil(UpdateLogic.newest(in: onlyPre, than: v("0.9.0"), includeBeta: false))
+        XCTAssertEqual(UpdateLogic.newest(in: onlyPre, than: v("0.9.0"), includeBeta: true)?.tagName, "v1.0.0-rc2")
+        XCTAssertNil(UpdateLogic.newest(in: try releases(), than: v("1.0.0"), includeBeta: false))   // 1.0.1 is a draft
+        XCTAssertNil(UpdateLogic.newest(in: try releases(), than: v("1.0.0"), includeBeta: true))
+    }
+
+    func testBetaPreferenceDefaultsFollowTheRunningBuild() {
+        let d = UserDefaults(suiteName: "macPianoTests.beta")!
+        d.removePersistentDomain(forName: "macPianoTests.beta")
+        XCTAssertTrue(BetaPreference.isOn(defaults: d, runningIsPrerelease: true))    // RC build: on until the user decides
+        XCTAssertFalse(BetaPreference.isOn(defaults: d, runningIsPrerelease: false))  // final build: off
+        BetaPreference.set(false, defaults: d)                                        // the user's choice sticks
+        XCTAssertFalse(BetaPreference.isOn(defaults: d, runningIsPrerelease: true))
+        BetaPreference.set(true, defaults: d)
+        XCTAssertTrue(BetaPreference.isOn(defaults: d, runningIsPrerelease: false))
+        d.removePersistentDomain(forName: "macPianoTests.beta")
     }
 
     func testEmptyListIsUpToDate() throws {
         let none = try UpdateLogic.releases(status: 200, rateLimitRemaining: nil, data: Data("[]".utf8))
-        XCTAssertNil(UpdateLogic.newest(in: none, than: v("1.0.0-rc1")))
+        XCTAssertNil(UpdateLogic.newest(in: none, than: v("1.0.0-rc1"), includeBeta: true))
     }
 
     func testDownloadURLAndTitle() throws {

@@ -24,11 +24,11 @@ final class ExperimentalTests: XCTestCase {
         XCTAssertFalse(ExperimentalFlags(defaults: d).isOn(.harpsichordVelocity))
     }
 
-    func testEveryFlagHasCategorySymbolAndSummary() {
+    func testEveryFlagHasCategoryAndSummary() {
         for flag in ExperimentalFlag.allCases {
             XCTAssertFalse(flag.title.isEmpty)
             XCTAssertFalse(flag.summary.isEmpty)
-            XCTAssertFalse(flag.category.symbol.isEmpty)
+            XCTAssertFalse(flag.category.title.isEmpty)
         }
     }
 
@@ -43,6 +43,41 @@ final class ExperimentalTests: XCTestCase {
         XCTAssertTrue(f.unlocked)
         XCTAssertTrue(d.bool(forKey: "s.experimentalUnlocked"))
         XCTAssertTrue(ExperimentalFlags(defaults: d).unlocked)   // survives a relaunch
+    }
+
+    // Logo symbol flag: names are validated against the system's SF Symbols.
+    func testSymbolNameValidation() {
+        XCTAssertTrue(SymbolCatalog.isValid("pianokeys"))
+        XCTAssertTrue(SymbolCatalog.isValid("apple.logo"))
+        XCTAssertFalse(SymbolCatalog.isValid("not.a.real.symbol"))
+        XCTAssertFalse(SymbolCatalog.isValid(""))
+        XCTAssertEqual(SymbolCatalog.resolve("  printer.fill \n"), "printer.fill")
+        XCTAssertNil(SymbolCatalog.resolve("nope.nope"))
+        XCTAssertTrue(SymbolCatalog.isValid(SymbolCatalog.experimentalTabSymbol))
+    }
+
+    func testEveryCatalogSymbolExists() {
+        for c in SymbolCatalog.categories {
+            for name in c.symbols { XCTAssertTrue(SymbolCatalog.isValid(name), name + " is not an SF Symbol here") }
+        }
+        let all = SymbolCatalog.categories.flatMap(\.symbols)
+        for name in ["pianokeys", "pianokeys.inverse", "music.note", "music.quarternote.3", "apple.logo", "printer.fill"] {
+            XCTAssertTrue(all.contains(name), name)
+        }
+    }
+
+    func testLogoSymbolFallbackAndPersistence() {
+        let d = freshDefaults()
+        let f = ExperimentalFlags(defaults: d)
+        XCTAssertEqual(f.logoSymbolName, "pianokeys")                        // default
+        XCTAssertTrue(f.setLogoSymbol(" leaf "))
+        XCTAssertEqual(f.logoSymbolName, "leaf")
+        XCTAssertFalse(f.setLogoSymbol("no.such.symbol"))                     // invalid names are ignored
+        XCTAssertEqual(f.logoSymbolName, "leaf")
+        XCTAssertEqual(ExperimentalFlags(defaults: d).logoSymbolName, "leaf") // survives a relaunch
+        d.set("garbage.name", forKey: ExperimentalFlags.logoSymbolKey)        // a bad saved value falls back
+        XCTAssertEqual(ExperimentalFlags(defaults: d).logoSymbolName, "pianokeys")
+        XCTAssertEqual(SymbolCatalog.effective(nil), "pianokeys")
     }
 
     func testUnlockDoesNotTurnFlagsOn() {

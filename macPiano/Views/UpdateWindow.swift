@@ -7,6 +7,7 @@ import AppKit
 final class UpdateChecker: ObservableObject {
     static let shared = UpdateChecker()
     @Published private(set) var isChecking = false
+    @Published var includeBeta = BetaPreference.isOn() { didSet { BetaPreference.set(includeBeta) } }
     private var window: NSWindow?
 
     func check() {
@@ -16,7 +17,7 @@ final class UpdateChecker: ObservableObject {
             defer { isChecking = false }
             do {
                 let releases = try await UpdateLogic.fetch()
-                if let release = UpdateLogic.newest(in: releases, than: AppVersion.current) {
+                if let release = UpdateLogic.newest(in: releases, than: AppVersion.current, includeBeta: includeBeta) {
                     showUpdate(release)
                 } else {
                     alert("macPiano is up to date", "You have the latest version: macPiano " + AppVersion.currentDisplay + ".")
