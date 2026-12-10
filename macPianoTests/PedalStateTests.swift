@@ -58,6 +58,30 @@ final class PedalStateTests: XCTestCase {
 
     func testHeldIgnoresTheLock() {
         XCTAssertFalse(PedalState(locked: true).isHeld)
-        XCTAssertTrue(PedalState(mouse: true).isHeld)
+        XCTAssertTrue(PedalState(space: true).isHeld)
+        XCTAssertTrue(PedalState(midi: true).isHeld)
+    }
+
+    // Round 51: pressing the switch with the pointer must not tint it, and pressing, dragging to the lock and
+    // releasing must never pass through a state where neither held nor locked is true after the press began
+    // (that gap was the blink). `isHeld || locked` is the switch's accent look.
+    func testPointerPressNeverChangesTheLook() {
+        var p = PedalState()
+        func accent() -> Bool { p.locked || p.isHeld }
+        p.setMouse(true)
+        XCTAssertTrue(p.isDown)          // the pedal sounds while the pointer is down
+        XCTAssertFalse(accent())         // but the switch looks unchanged (same as Scroll)
+        p.setMouse(false)                // release at the on side: hold ends, then the lock rises
+        XCTAssertFalse(accent())
+        p.setLocked(true)
+        XCTAssertTrue(accent())
+    }
+
+    func testSpaceTintSurvivesLocking() {
+        var p = PedalState()
+        p.setSpace(true)
+        XCTAssertTrue(p.locked || p.isHeld)
+        p.setLocked(true)                // locking clears Space; the look stays accent (no gap)
+        XCTAssertTrue(p.locked || p.isHeld)
     }
 }

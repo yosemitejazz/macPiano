@@ -16,8 +16,10 @@ struct PedalState: Equatable {
     }
     mutating func setSpace(_ on: Bool) { if !locked { space = on } }
     mutating func setMouse(_ on: Bool) { if !locked { mouse = on } }
-    // Physically pressed right now (everything except the lock); drives the pill's pressed look.
-    var isHeld: Bool { space || mouse || midi }
+    // Held by something other than the pointer (Space / Tab, MIDI CC64); drives the switch's momentary accent tint.
+    // The mouse is left out on purpose: pressing the switch itself must not change how it looks (it looks exactly
+    // like the Scroll switch, which has no momentary source), the colour changes only when the lock changes.
+    var isHeld: Bool { space || midi }
 }
 
 // Reusable lock switch (the Sustain pedal switch and the Touch Mode Scroll switch share it): a rounded-rectangle track (small corner radii, not a capsule) with a Sustain button and a
