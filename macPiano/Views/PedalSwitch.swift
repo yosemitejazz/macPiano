@@ -40,7 +40,10 @@ struct LockSwitch: View {
     @State private var dragX: CGFloat? = nil   // pill offset while dragging
     @State private var dragged = false
     @State private var holding = false
+    @State private var pressed = false   // glass style only: pointer is down on the button
+    @ObservedObject private var flags = ExperimentalFlags.shared
     @Environment(\.controlActiveState) private var activeState
+    @Environment(\.colorScheme) private var scheme
 
     private let trackWidth: CGFloat = 100
     private let trackHeight: CGFloat = 28
@@ -98,7 +101,17 @@ struct LockSwitch: View {
             }
     }
 
+    // Experimental flag 'Liquid Glass Sustain & Scroll switch' (macOS 26+ only). OFF = the flat look below, untouched.
+    private var useGlass: Bool {
+        if #available(macOS 26, *) { return flags.isOn(.liquidGlassSwitches) }
+        return false
+    }
+
     var body: some View {
+        if #available(macOS 26, *), useGlass { glassBody } else { flatBody }
+    }
+
+    @ViewBuilder private var flatBody: some View {
         let offset = dragX ?? (locked ? travel : 0)
         ZStack(alignment: .leading) {
             RoundedRectangle(cornerRadius: trackRadius, style: .continuous).fill(track)
@@ -142,6 +155,162 @@ struct LockSwitch: View {
         .accessibilityLabel(lockLabel)
         .accessibilityValue(locked ? onWord : offWord)
         .accessibilityAction(named: "Toggle lock") { setLock(!locked) }
+    }
+}
+
+// MARK: - Liquid Glass style (experimental flag, macOS 26+)
+// Restored from Round 45 (commit a562457): while the pointer is down the button grows (+10 x +6 pt) and is clear
+// Liquid Glass (rim, highlight, bounce) with a slider-matched drop shadow; the accent fades in over the glass by drag
+// position; locked / pressed green equals the resting green. Round 50 / 51 rules apply here too: no implicit animation
+// on the switch's layout (colour fades use the body form, the move reacts to `locked` only), and a pointer press never
+// tints a Sustain switch (the amount starts from where the button is; `held` excludes the mouse).
+extension LockSwitch {
+    private var pillHeight: CGFloat { trackHeight - 2 * inset }
+    private var lensGrowWidth: CGFloat { 10 }
+    private var lensGrowHeight: CGFloat { 6 }
+    private var glassSpring: Animation { .spring(response: 0.3, dampingFraction: 0.72) }   // small overshoot, like the native knob
+    private static var rimInset: CGFloat { 0.9 }   // pre-scale; about 1 pt on screen
+    private static var shadowLight: Double { 0.30 }
+    private static var shadowDark: Double { 0.50 }
+    private static var shadowRadius: CGFloat { 3 }
+    private static var shadowY: CGFloat { 3 }
+    private static var restLight: Double { 0.10 }
+    private static var restDark: Double { 0.14 }
+    private static var restRadius: CGFloat { 4 }
+    private static var restY: CGFloat { 1 }
+
+    private var glassGesture: some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named("lockTrack"))
+            .onChanged { v in
+                if !pressed { withAnimation(glassSpring) { pressed = true } }
+                if !locked && !holding { holding = true; onHold?(true) }
+                if abs(v.translation.width) > 3 { dragged = true }
+                if dragged {
+                    let base = locked ? travel : 0
+                    dragX = min(travel, max(0, base + v.translation.width))
+                }
+            }
+            .onEnded { _ in
+                holding = false
+                onHold?(false)
+                withAnimation(glassSpring) {
+                    if dragged, let x = dragX { onSetLocked(x > travel / 2) }
+                    dragX = nil
+                    pressed = false
+                }
+                dragged = false
+            }
+    }
+
+    // How far toward the accent look the fill is: follows the drag while dragging; while pressed it starts from where
+    // the button IS; otherwise 1 when locked or held (Space / MIDI), 0 when not.
+    private var fillAmount: CGFloat {
+        if let x = dragX { return travel > 0 ? min(1, max(0, x / travel)) : 0 }
+        if pressed { return locked ? 1 : 0 }
+        return accent ? 1 : 0
+    }
+
+    private func glassFill(_ shape: RoundedRectangle, amount: CGFloat, grayShown: Bool) -> some View {
+        ZStack {
+            shape.fill(pill)
+                .opacity(grayShown ? 1 : 0)
+                .animation(grayShown ? .easeInOut(duration: 0.1) : .easeInOut(duration: 0.1).delay(0.07), value: grayShown)
+            shape
+                .animation(colorFade) { $0.foregroundStyle(accentFill) }
+                .opacity(amount)
+                .animation(colorFade, value: accent)
+        }
+    }
+
+    // Label goes from primary to white between 65% and 100% of the gray -> accent change.
+    private func labelWhite(_ a: CGFloat) -> CGFloat {
+        let t = min(1, max(0, (a - 0.65) / 0.35))
+        return t * t * (3 - 2 * t)
+    }
+
+    @available(macOS 26, *)
+    private var glassPill: some View {
+        let amount = fillAmount
+        let shape = RoundedRectangle(cornerRadius: pillRadius, style: .continuous)
+        let wash = min(1, amount / 0.6)
+        let labelColor: Color = inactive ? .primary : Color.primary.mix(with: .white, by: labelWhite(wash))
+        return ZStack {
+            if pressed {
+                Color.clear
+                    .glassEffect(.clear.interactive(), in: shape)
+                    .transition(.asymmetric(
+                        insertion: .opacity.animation(.easeInOut(duration: 0.1)),
+                        removal: .opacity.animation(.easeInOut(duration: 0.12).delay(0.07))))
+            }
+            glassFill(RoundedRectangle(cornerRadius: pressed ? max(1, pillRadius - Self.rimInset) : pillRadius, style: .continuous),
+                      amount: pressed ? wash : amount, grayShown: !pressed)
+                .padding(pressed ? Self.rimInset : 0)
+        }
+        .frame(width: pillWidth, height: pillHeight)
+        // Grow as ONE unit (fill + lens): the glass layer does not follow an animated frame.
+        .scaleEffect(x: pressed ? (pillWidth + lensGrowWidth) / pillWidth : 1,
+                     y: pressed ? (pillHeight + lensGrowHeight) / pillHeight : 1)
+        .background(glassShadow(shape))
+        .overlay(
+            Text(title)
+                .font(.system(size: 13.5))
+                .foregroundColor(labelColor)
+                .allowsHitTesting(false))
+        .contentShape(Rectangle())
+    }
+
+    // One black rounded-rect shadow following the button, masked OUT of the shape so nothing shows through the glass.
+    private func glassShadow(_ shape: RoundedRectangle) -> some View {
+        let w = pillWidth + (pressed ? lensGrowWidth : 0)
+        let h = pillHeight + (pressed ? lensGrowHeight : 0)
+        let dark = scheme == .dark
+        return shape.fill(Color.black)
+            .frame(width: w, height: h)
+            .shadow(color: Color.black.opacity(pressed ? (dark ? Self.shadowDark : Self.shadowLight)
+                                                       : (dark ? Self.restDark : Self.restLight)),
+                    radius: pressed ? Self.shadowRadius : Self.restRadius,
+                    x: 0, y: pressed ? Self.shadowY : Self.restY)
+            .frame(width: pillWidth + 60, height: pillHeight + 60)
+            .mask {
+                ZStack {
+                    Rectangle()
+                    shape.frame(width: w, height: h).blendMode(.destinationOut)
+                }
+                .compositingGroup()
+            }
+            .allowsHitTesting(false)
+    }
+
+    @available(macOS 26, *)
+    fileprivate var glassBody: some View {
+        let offset = dragX ?? (locked ? travel : 0)
+        return ZStack(alignment: .leading) {
+            RoundedRectangle(cornerRadius: trackRadius, style: .continuous).fill(track)
+            Image(systemName: "lock.fill")
+                .frame(width: trackWidth - 2 * inset - pillWidth, height: trackHeight)
+                .offset(x: inset + pillWidth)
+                .transaction { $0.animation = nil }
+            Image(systemName: "lock.open.fill")
+                .frame(width: trackWidth - 2 * inset - pillWidth, height: trackHeight)
+                .offset(x: inset)
+                .transaction { $0.animation = nil }
+            glassPill
+                .offset(x: inset + offset)
+                .animation(glassSpring, value: locked)
+                .gesture(glassGesture)
+                .accessibilityLabel(buttonLabel)
+                .accessibilityAddTraits(.isButton)
+        }
+        .font(.system(size: 11))
+        .foregroundColor(.secondary)
+        .frame(width: trackWidth, height: trackHeight)
+        .coordinateSpace(name: "lockTrack")
+        .contentShape(Rectangle())
+        .onTapGesture { withAnimation(glassSpring) { onSetLocked(!locked) } }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(lockLabel)
+        .accessibilityValue(locked ? onWord : offWord)
+        .accessibilityAction(named: "Toggle lock") { withAnimation(glassSpring) { onSetLocked(!locked) } }
     }
 }
 

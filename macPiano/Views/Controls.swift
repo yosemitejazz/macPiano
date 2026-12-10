@@ -22,14 +22,21 @@ struct VelocityBox: View {
     @ObservedObject var levels: LevelState
 
     var body: some View {
+        let locked = levels.velocityLocked
         VStack(alignment: .leading, spacing: 6) {
+            // Locked (Harpsichord): the slider keeps its value but is disabled and dimmed; the caption stays the slider's own value.
             Text("Velocity (C / V): " + String(levels.velocity)).font(.caption).foregroundColor(.secondary)
+                .opacity(locked ? 0.5 : 1)
+                .help(locked ? VelocityPolicy.tooltip : "")
             Slider(value: Binding(get: { Double(levels.velocity) }, set: { levels.velocity = Int($0.rounded()) }), in: 1...127)
                 .frame(minWidth: 90, idealWidth: 130, maxWidth: 180)
                 .frame(height: 24)
+                .disabled(locked)
+                .help(locked ? VelocityPolicy.tooltip : "")
                 .accessibilityLabel("Velocity")
-                .accessibilityValue(String(levels.velocity))
+                .accessibilityValue(locked ? String(levels.velocity) + ", locked at 120" : String(levels.velocity))
         }
+        .help(locked ? VelocityPolicy.tooltip : "")
     }
 }
 

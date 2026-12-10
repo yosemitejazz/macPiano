@@ -89,6 +89,7 @@ final class AppSettings: ObservableObject {
 struct SettingsView: View {
     @ObservedObject var piano: PianoEngine
     @ObservedObject var settings: AppSettings
+    @ObservedObject private var flags = ExperimentalFlags.shared
     @State private var screensChanged = 0   // bumps when displays change so the Touch Mode row re-checks
 
     var body: some View {
@@ -97,6 +98,10 @@ struct SettingsView: View {
             keyboardTab.tabItem { Label("Keyboard", systemImage: "keyboard") }
             tuningTab.tabItem { Label("Tuning", systemImage: "tuningfork") }
             appearanceTab.tabItem { Label("Appearance", systemImage: "paintbrush") }
+            // Hidden until the About window has been opened once; appears live if Settings is already open.
+            if flags.unlocked {
+                experimentalTab.tabItem { Label("Experimental", systemImage: "flask") }
+            }
         }
         .frame(width: 540, height: 440)
         .onAppear { piano.refreshOutputDevices() }
@@ -266,6 +271,36 @@ struct SettingsView: View {
                     Text("C4 (scientific pitch)").tag(4)
                 }
                 .pickerStyle(.segmented)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    // Experimental feature flags, grouped by category (each category headed by an SF Symbol). All off by default.
+    private var experimentalTab: some View {
+        Form {
+            Section {
+                Text("These features are experimental. They may change or disappear, and they can behave unexpectedly.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            ForEach(FlagCategory.allCases, id: \.rawValue) { category in
+                let items = ExperimentalFlag.allCases.filter { $0.category == category }
+                if !items.isEmpty {
+                    Section {
+                        ForEach(items, id: \.rawValue) { flag in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Toggle(flag.title, isOn: Binding(get: { flags.isOn(flag) }, set: { flags.set(flag, $0) }))
+                                    .disabled(!flag.isAvailable)
+                                Text(flag.unavailableReason ?? flag.summary)
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                    } header: {
+                        Label(category.title, systemImage: category.symbol)
+                    }
+                }
             }
         }
         .formStyle(.grouped)

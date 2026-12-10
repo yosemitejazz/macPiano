@@ -47,12 +47,7 @@ struct AboutView: View {
     @Environment(\.controlActiveState) private var activeState
     private let repoURL = URL(string: "https://github.com/yosemitejazz/macPiano")!
 
-    private var version: String {
-        let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String ?? "1.0.0"
-        let build = info?["CFBundleVersion"] as? String ?? "1"
-        return "Version " + short + " (" + build + ")"
-    }
+    private var version: String { "Version " + AppVersion.currentDisplay }
 
     private var heart: Color {
         return scheme == .dark ? Color(red: 0xA4 / 255.0, green: 0xAC / 255.0, blue: 0x96 / 255.0)
@@ -68,6 +63,7 @@ struct AboutView: View {
             VStack(spacing: 18) {
                 VStack(spacing: 2) {
                     Text(version)
+                    if AppVersion.isBeta { Text("Beta").foregroundColor(.secondary) }
                     Text("Made using Claude Sonnet 5.5")
                 }
                 LinkedImage(light: AboutImages.kofiLight, dark: AboutImages.kofiDark, width: 258,
@@ -93,6 +89,8 @@ struct AboutView: View {
         .fixedSize()
         .background(Color(nsColor: .windowBackgroundColor))
         .background(AboutWindowSetup())
+        // First time About is opened: the Experimental tab appears in Settings (no visible change here).
+        .onAppear { ExperimentalFlags.shared.unlock() }
     }
 }
 

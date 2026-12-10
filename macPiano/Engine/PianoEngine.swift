@@ -59,8 +59,8 @@ final class PianoEngine: ObservableObject {
         get { return noteState.active }
         set { noteState.active = newValue }
     }
-    @Published var presets: [Preset] = PianoEngine.appleGMPresets
-    @Published var presetIndex = 0
+    @Published var presets: [Preset] = PianoEngine.appleGMPresets { didSet { updateVelocityLock() } }
+    @Published var presetIndex = 0 { didSet { updateVelocityLock() } }
     @Published var bendRange = 2
     @Published var soundFontName = "Apple GM (built in)"
     @Published var isLoading = false
@@ -166,6 +166,10 @@ final class PianoEngine: ObservableObject {
         startKeyPolling()
         startFocusWatch()
         setupSettingsObservers()
+        flagsObserver = ExperimentalFlags.shared.$values.sink { [weak self] _ in
+            DispatchQueue.main.async { self?.updateVelocityLock() }
+        }
+        updateVelocityLock()
         NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
             self?.panic(keepLock: true)   // switching apps must not drop the pedal lock
         }
@@ -237,6 +241,7 @@ final class PianoEngine: ObservableObject {
                     self.presetIndex = index
                     self.soundFontURL = url
                     self.soundFontName = url?.lastPathComponent ?? "Apple GM (built in)"
+                    self.updateVelocityLock()   // soundFontURL is set now (built-in or not)
                     self.statusMessage = result.message.isEmpty ? message : result.message
                     self.rememberFont(url)
                     self.sendBendRange()
@@ -473,9 +478,22 @@ final class PianoEngine: ObservableObject {
 
     // MARK: Notes
 
+    // Harpsichord lock (see VelocityPolicy): recomputed when the preset or the experimental flag changes.
+    private var flagsObserver: AnyCancellable?
+    func updateVelocityLock() {
+        var harpsichord = false
+        if presetIndex < presets.count {
+            let p = presets[presetIndex]
+            harpsichord = VelocityPolicy.isHarpsichord(name: p.name, program: p.program, msb: p.msb, builtIn: isBuiltInBank)
+        }
+        let locked = VelocityPolicy.isLocked(harpsichord: harpsichord, controlEnabled: ExperimentalFlags.shared.isOn(.harpsichordVelocity))
+        if levels.velocityLocked != locked { levels.velocityLocked = locked }
+    }
+
     func noteOn(_ note: Int, velocity v: Int? = nil) {
         guard note >= 0 && note <= 127 else { return }
-        let vel = max(1, min(127, v ?? velocity))
+        // Every source (keys, mouse, touch, MIDI) ends up here, so the harpsichord lock covers them all.
+        let vel = VelocityPolicy.effective(requested: v ?? velocity, locked: levels.velocityLocked)
         if let old = sounding[note] {
             sampler.stopNote(UInt8(old), onChannel: 0)
         }
@@ -546,6 +564,7 @@ final class PianoEngine: ObservableObject {
     }
 
     func changeVelocity(_ delta: Int) {
+        if levels.velocityLocked { return }
         velocity = max(1, min(127, velocity + delta))
     }
 

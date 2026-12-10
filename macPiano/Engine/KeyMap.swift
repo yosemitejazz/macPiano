@@ -70,6 +70,7 @@ final class TouchScrollState: ObservableObject {
 
 final class LevelState: ObservableObject {
     @Published var velocity = 100
+    @Published var velocityLocked = false   // Harpsichord: velocity fixed at 120, slider keeps its value
     @Published var volume = 0.8
 }
 
