@@ -64,7 +64,7 @@ struct AboutView: View {
                 VStack(spacing: 2) {
                     Text(version)
                     if AppVersion.isBeta { Text("Beta").foregroundColor(.secondary) }
-                    Text("Made using Claude Sonnet 5.5")
+                    Text("Made using Claude")
                 }
                 LinkedImage(light: AboutImages.kofiLight, dark: AboutImages.kofiDark, width: 258,
                             url: URL(string: "https://ko-fi.com/yosemitejazz")!, label: "Support me on Ko-fi")
