@@ -17,7 +17,7 @@ macPiano's identity is a SIMPLE look, unlike its competitors. Do not add visual 
 - Keep replies concise.
 
 ## Build and run
-Normal way: Scripts/run.sh (quits the running app, deletes the old build, builds Release into build/DerivedData, copies the app to build/macPiano.app, prints version/build, opens it; about 25 s). Add --universal for a universal build. On build failure it stops, keeps the previous build/macPiano.app and opens nothing. build/ is git-ignored.
+Normal way: Scripts/run.sh (quits the running app, deletes the old build, builds Release into build/DerivedData, copies the app to build/macPiano.app, prints version/build, opens it; about 25 s). The build is UNIVERSAL (arm64 + x86_64) by default; `--native` builds arm64 only (about 22 s vs 32 s) for quick iterations; `--universal` is accepted as a no-op alias. On build failure it stops, keeps the previous build/macPiano.app and opens nothing. build/ is git-ignored.
 Xcode project, generated with XcodeGen from project.yml (macPiano.xcodeproj is generated: run Scripts/generate-project.sh after changing project.yml or adding/removing files).
 - Release (universal): cd ~/Development/macPiano && xcodebuild -project macPiano.xcodeproj -scheme macPiano -configuration Release -destination 'generic/platform=macOS' build
 - Tests: xcodebuild -project macPiano.xcodeproj -scheme macPiano -destination 'platform=macOS' test
@@ -326,3 +326,7 @@ Layout:
 
 ## Round 56 change-log (About text)
 - Liz's request: About says 'Made using Claude' (was 'Made using Claude Sonnet 5.5'). It was a plain Text string in Views/AboutView.swift (not baked into images); same font, size and position. Round 10's mention of 'Claude Sonnet 5.5' is superseded. Checked by screenshot in dark mode (About window, build 197); light mode not seen (plain Text, same style). 110 tests pass.
+
+## Round 57 change-log (universal build by default)
+- Liz's request: Scripts/run.sh builds a universal app (ARCHS="arm64 x86_64", ONLY_ACTIVE_ARCH=NO, destination generic/platform=macOS) by default. New `--native` flag = arm64 only (ARCHS=arm64, ONLY_ACTIVE_ARCH=YES), faster, for quick iterations; `--universal` stays accepted as a no-op. run.sh now prints the archs from lipo. Unit tests (xcodebuild test, Debug) stay native arch. project.yml unchanged (Release already had ARCHS "arm64 x86_64").
+- The 'Bump build number' phase (PlistBuddy + ad-hoc re-sign of the bundle) works on the universal app: `codesign --verify --deep --strict build/macPiano.app` passes. Measured: native 22 s, universal 32 s. Build 200 (universal), `lipo -archs` prints 'x86_64 arm64'. Not run on an Intel Mac.
