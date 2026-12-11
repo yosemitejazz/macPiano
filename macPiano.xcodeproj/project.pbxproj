@@ -505,7 +505,6 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.leafcompany.macPiano;
 				PRODUCT_NAME = macPiano;
 				SDKROOT = macosx;
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;
 		};
@@ -527,7 +526,6 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.leafcompany.macPiano;
 				PRODUCT_NAME = macPiano;
 				SDKROOT = macosx;
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Release;
 		};
