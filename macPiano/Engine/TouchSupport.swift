@@ -109,6 +109,32 @@ enum KeyStrip {
     }
 }
 
+// Touch Mode: scrolling sets the computer-keyboard octave (Round 58, Liz's rule). Call the first visible key index 0.
+// The key A plays (the base C, or with a scale the scale root) must sit at an index in [-2, n-3], n = keys per octave
+// (7 white keys; n scale degrees with a scale on). That window is exactly one octave wide, so exactly one root qualifies:
+//   C, D or E first -> the C is at 0, -1 or -2: unchanged.   F first -> the C would be at -3: the range moves UP, A on the
+//   fifth key (index 4).   Scrolling back: E first puts the C at index 5 (out of range), so the range goes DOWN and A is back
+//   at -2. It is a pure function of the scroll position, so the same position always gives the same octave, whichever way
+//   you came (no flicker at the boundary). The strip holds the keys as they are (Transpose only changes what they sound
+//   like), so Scale and Transpose use the same rule: roots are the keys with note % 12 == 0, and the window is the first
+//   root at index >= first - 2 (floor-based equivalent for a scale of n notes).
+enum ScrollOctave {
+    static let leeway = 2   // keys of the base root that may sit off the left edge (index -2 is still allowed)
+
+    // The base note (a C: 24, 36 ... 108) for a scroll position, nil if the strip has no C.
+    static func baseNote(firstIndex: Int, strip: [Int]) -> Int? {
+        let lowest = max(0, firstIndex - leeway)
+        if let i = strip.indices.first(where: { $0 >= lowest && strip[$0] % 12 == 0 }) { return strip[i] }
+        return strip.last { $0 % 12 == 0 }   // scrolled past the last C: stay on it
+    }
+
+    // octaveShift for a scroll position (base 60 = shift 0), clamped to the octave limit.
+    static func octaveShift(firstIndex: Int, strip: [Int], limit: Int) -> Int? {
+        guard let note = baseNote(firstIndex: firstIndex, strip: strip) else { return nil }
+        return max(-limit, min(limit, (note - 60) / 12))
+    }
+}
+
 // Which part of the strip is visible. `offset` is the position of the left edge in white keys (fractional while
 // a scroll is in progress, a whole number at rest).
 struct KeyScroll: Equatable {

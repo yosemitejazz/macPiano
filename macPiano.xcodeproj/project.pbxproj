@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0177EBF81C8DE3AD7F5EEA11 /* BankReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBEEB335F253D6855E944F45 /* BankReader.swift */; };
 		01AB31B69AB73DB11B8C5ADB /* KeyInputPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E4F70C39E933469DABCF7A4 /* KeyInputPolicyTests.swift */; };
+		05B1143FDE2487CC31C69AD9 /* ScrollOctaveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AA12AF1575DF3705B1E53C6 /* ScrollOctaveTests.swift */; };
 		09E6DE28DDF696F859FB259C /* Keys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42D5C22875108311E7ADAE16 /* Keys.swift */; };
 		0C17B1D43A410093AF270CB3 /* TouchSupportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8421BDD8830424CB2193C1C /* TouchSupportTests.swift */; };
 		13EC7FE9134E1D0DC38C04C5 /* LogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61814E5E9FCAD3947AF67CE /* LogoView.swift */; };
@@ -62,6 +63,7 @@
 		08D7A8E4E1524917F72622FA /* PianoKeyboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PianoKeyboard.swift; sourceTree = "<group>"; };
 		0BC8D36BE1E69ABDFF75E9DB /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		0C687D490AFB79DC541CEA1D /* TouchSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchSupport.swift; sourceTree = "<group>"; };
+		1AA12AF1575DF3705B1E53C6 /* ScrollOctaveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrollOctaveTests.swift; sourceTree = "<group>"; };
 		214BFEF40F866CADFC3128D1 /* SymbolCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolCatalog.swift; sourceTree = "<group>"; };
 		23731426B8D7865DA66219BC /* Controls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>"; };
 		28A9CE72FCD98C7C1FA101E1 /* ChordNamerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordNamerTests.swift; sourceTree = "<group>"; };
@@ -214,6 +216,7 @@
 				3CE48B581DEEB48624F8CB30 /* ModeSwitchTests.swift */,
 				B75AF6C92FCFA8CEFB216006 /* PedalStateTests.swift */,
 				692D67E4B8A7E08D9049B962 /* ScalesTests.swift */,
+				1AA12AF1575DF3705B1E53C6 /* ScrollOctaveTests.swift */,
 				D8421BDD8830424CB2193C1C /* TouchSupportTests.swift */,
 				4C1D8F00AF8801C216A4D073 /* UpdatesTests.swift */,
 			);
@@ -388,6 +391,7 @@
 				388A7B80965C49020A06F08D /* ModeSwitchTests.swift in Sources */,
 				2C93533D3E2AFFF6A2472CD9 /* PedalStateTests.swift in Sources */,
 				C7BA65691F0F1E1A3154B1AA /* ScalesTests.swift in Sources */,
+				05B1143FDE2487CC31C69AD9 /* ScrollOctaveTests.swift in Sources */,
 				0C17B1D43A410093AF270CB3 /* TouchSupportTests.swift in Sources */,
 				6B0383472BDB5FFD5C7A03BA /* UpdatesTests.swift in Sources */,
 			);

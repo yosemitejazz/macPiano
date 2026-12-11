@@ -16,6 +16,10 @@ enum KeyInputPolicy {
         return KeyMap.isMapped(code)
     }
 
+    // Z / X (and the octave buttons) change the octave in Mouse Mode only. In Touch Mode the octave follows the scroll
+    // position (ScrollOctave), so these keys are swallowed silently.
+    static func octaveShiftActive(touchMode: Bool) -> Bool { return !touchMode }
+
     static func pollMayStart(suspended: Bool, mouseHeldInApp: Bool, modifiersDown: Bool) -> Bool {
         return !suspended && mouseHeldInApp && !modifiersDown
     }

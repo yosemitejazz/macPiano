@@ -141,9 +141,15 @@ final class PianoEngine: ObservableObject {
         st.configure(total: total, visible: visible)
         let first = touchStripKey != key
         touchStripKey = key
+        // The octave must not follow the intermediate positions here (a fresh strip starts at offset 0): reveal the
+        // current base first, then take the octave from where the view ended up (the same unless the strip's end clamps).
+        syncOctaveSuspended = true
         if st != touchScroll.state { touchScroll.state = st }
         if first { revealBase() }
+        syncOctaveSuspended = false
+        syncOctaveToScroll(touchScroll.state)
     }
+    private var syncOctaveSuspended = false
     var displayStart: Int { return max(0, min(60, baseNote - 24)) }
 
     init() {
@@ -387,6 +393,7 @@ final class PianoEngine: ObservableObject {
 
     private func setupSettingsObservers() {
         settings.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
+        touchScroll.$state.sink { [weak self] st in self?.syncOctaveToScroll(st) }.store(in: &cancellables)   // Touch Mode: scroll position sets the octave
         settings.$a4.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.sendBendRange() } }.store(in: &cancellables)
         settings.$outputDeviceUID.dropFirst().sink { [weak self] uid in DispatchQueue.main.async { self?.applyOutputDevice(uid) } }.store(in: &cancellables)
         settings.$midiDisabled.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.connectMIDISources() } }.store(in: &cancellables)
@@ -558,9 +565,17 @@ final class PianoEngine: ObservableObject {
     }
 
     func shiftOctave(_ delta: Int) {
+        guard KeyInputPolicy.octaveShiftActive(touchMode: touchModeOn) else { return }   // Touch Mode: the scroll position sets the octave
         let limit = settings.octaveRange
         octaveShift = max(-limit, min(limit, octaveShift + delta))
-        if touchModeOn { revealBase(animated: true) }
+    }
+
+    // Touch Mode: the computer-keyboard octave follows the scroll position (see ScrollOctave). Called on every change
+    // of the visible window (live while scrolling, on snapping, on resize, mode and scale changes).
+    func syncOctaveToScroll(_ st: KeyScroll) {
+        guard touchModeOn, st.total > 0, !syncOctaveSuspended else { return }
+        guard let shift = ScrollOctave.octaveShift(firstIndex: st.firstIndex, strip: touchStrip, limit: settings.octaveRange) else { return }
+        if shift != octaveShift { octaveShift = shift }
     }
 
     func changeVelocity(_ delta: Int) {
